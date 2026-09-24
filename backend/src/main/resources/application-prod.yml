@@ -1,0 +1,52 @@
+# 배포용 설정.
+#
+#   java -jar remap-backend-0.0.1-SNAPSHOT.jar --spring.profiles.active=prod
+#
+# 비밀번호와 비밀키는 소스에 두지 않고 환경변수로만 받는다.
+# 기본값을 두지 않았기 때문에 값을 넣지 않으면 기동 단계에서 바로 실패한다.
+# (운영 서버가 개발용 기본값으로 조용히 뜨는 것을 막기 위한 것이다)
+spring:
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:remap}?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    hibernate:
+      # 테이블은 schema.sql 로 직접 관리한다. 운영에서 Hibernate 가 스키마를 건드리면 안 된다.
+      ddl-auto: none
+    # 운영에서는 SQL 을 로그로 남기지 않는다.
+    show-sql: false
+    open-in-view: false
+
+  sql:
+    init:
+      # schema.sql 상단에 DROP TABLE 이 있다. 운영에서는 절대 자동 실행하지 않는다.
+      mode: never
+
+jwt:
+  # 반드시 설정해야 한다. 32자 이상의 무작위 문자열을 쓴다.
+  # 예) openssl rand -base64 48
+  secret: ${JWT_SECRET}
+  access-token-expiration-minutes: ${JWT_EXPIRATION_MINUTES:60}
+
+# 프론트엔드를 같은 서버에서 서비스하므로 CORS 가 필요 없지만,
+# 나중에 도메인을 분리하는 경우를 위해 환경변수로 열어 둔다.
+cors:
+  allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:8080}
+
+server:
+  port: ${PORT:8080}
+
+springdoc:
+  # 운영에서 API 문서를 공개하고 싶지 않으면 false 로 바꾼다.
+  swagger-ui:
+    enabled: ${SWAGGER_ENABLED:true}
+    path: /swagger-ui.html
+
+logging:
+  level:
+    root: info
+    com.remap: info
+    org.hibernate.SQL: warn

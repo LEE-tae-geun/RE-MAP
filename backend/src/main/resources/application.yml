@@ -1,0 +1,66 @@
+spring:
+  application:
+    name: remap
+
+  datasource:
+    # db/00_create_database.sql 로 remap 데이터베이스를 먼저 생성해야 한다.
+    url: jdbc:mysql://localhost:3306/remap?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
+    username: ${DB_USERNAME:root}
+    # 비밀번호는 환경변수 DB_PASSWORD 로 주입한다. (소스에 평문으로 두지 않는다)
+    #
+    # 한 번만 등록해두면 이후로는 신경쓰지 않아도 된다. (새 터미널부터 적용)
+    #   setx DB_PASSWORD "MySQL설치할때_정한_비밀번호"
+    #
+    # 현재 터미널에서만 쓰려면
+    #   cmd         : set DB_PASSWORD=비밀번호
+    #   PowerShell  : $env:DB_PASSWORD="비밀번호"
+    #
+    # 환경변수가 없으면 빈 비밀번호로 접속을 시도하게 되고, 기동 시
+    # "Access denied for user 'root'@'localhost' (using password: NO)" 가 뜬다.
+    # 이 메시지가 보이면 DB_PASSWORD 가 설정되지 않은 것이다.
+    password: ${DB_PASSWORD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    hibernate:
+      # 테이블은 schema.sql 로 직접 관리하므로 Hibernate 자동 생성을 끈다.
+      ddl-auto: none
+    show-sql: true
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+
+  sql:
+    init:
+      # schema.sql 은 상단에 DROP TABLE 이 있어 실행할 때마다 데이터가 지워진다.
+      # 최초 1회만 수동으로 실행하고, 애플리케이션 시작 시에는 실행하지 않는다.
+      mode: never
+
+  data:
+    web:
+      pageable:
+        # size 를 지나치게 크게 요청해 한 번에 전체를 긁어가는 것을 막는다.
+        max-page-size: 100
+        default-page-size: 20
+
+jwt:
+  # HS256 서명에 사용하는 비밀키. 최소 32바이트 이상이어야 한다.
+  # 아래 기본값은 로컬 개발 전용이며, 실제 배포 시에는 반드시 환경변수로 덮어쓴다.
+  #   setx JWT_SECRET "충분히_긴_무작위_문자열"
+  secret: ${JWT_SECRET:remap-local-dev-only-secret-key-change-me-before-deploy-0123456789}
+  # Access Token 만료 시간(분)
+  access-token-expiration-minutes: ${JWT_EXPIRATION_MINUTES:60}
+
+server:
+  port: 8080
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+
+logging:
+  level:
+    org.hibernate.SQL: debug
+    org.hibernate.orm.jdbc.bind: trace
