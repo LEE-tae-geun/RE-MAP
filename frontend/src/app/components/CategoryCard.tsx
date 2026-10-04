@@ -2,11 +2,13 @@ interface CategoryCardProps {
   image: string;
   title: string;
   count?: number;
+  /** 카드를 눌렀을 때. 메인 화면에서는 해당 카테고리로 맛집 지도를 연다. */
+  onClick?: () => void;
 }
 
-export function CategoryCard({ image, title, count }: CategoryCardProps) {
+export function CategoryCard({ image, title, count, onClick }: CategoryCardProps) {
   return (
-    <div className="relative group cursor-pointer overflow-hidden rounded-2xl aspect-[4/3] shadow-sm hover:shadow-xl transition-all duration-300">
+    <div onClick={onClick} className="relative group cursor-pointer overflow-hidden rounded-2xl aspect-[4/3] shadow-sm hover:shadow-xl transition-all duration-300">
       <img 
         src={image} 
         alt={title}
@@ -16,7 +18,7 @@ export function CategoryCard({ image, title, count }: CategoryCardProps) {
       
       <div className="absolute inset-0 flex flex-col justify-end p-5">
         <h3 className="text-white text-xl font-bold mb-1">{title}</h3>
-        {count && (
+        {count !== undefined && (
           <p className="text-white/80 text-sm">{count}개 맛집</p>
         )}
       </div>

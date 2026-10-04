@@ -49,4 +49,8 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
     Double averageRatingByRestaurantId(@Param("restaurantId") Long restaurantId);
 
     long countByRestaurantId(Long restaurantId);
+
+    /** 회원이 쓴 리뷰 수. 마이페이지에서 쓴다. */
+    @Query("SELECT COUNT(r) FROM Review r WHERE r.user.id = :userId")
+    long countByUserId(@Param("userId") Long userId);
 }

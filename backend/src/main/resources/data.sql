@@ -72,5 +72,14 @@ INSERT INTO `review` (id, user_id, restaurant_id, rating, content) VALUES
 
 -- 9. meet (밥친구 모임)
 INSERT INTO `meet` (id, host_id, title, description, location, meeting_at, max_participants, is_recruiting) VALUES
-(1, 4, '종로 삼계탕 같이 드실 분', '여름 보양식 같이 먹어요! 초면 환영합니다.', '서울 종로구 삼계탕길 12', '2026-09-20 12:00:00', 4, TRUE),
-(2, 2, '오마카세 벙개', '청담 오마카세 같이 가실 분 구합니다. 2인 예약 완료.', '서울 강남구 청담동 56', '2026-09-25 18:30:00', 2, TRUE);
+(1, 4, '종로 삼계탕 같이 드실 분', '여름 보양식 같이 먹어요! 초면 환영합니다.', '서울 종로구 삼계탕길 12', '2026-11-21 12:00:00', 4, TRUE),
+(2, 2, '오마카세 벙개', '청담 오마카세 같이 가실 분 구합니다. 2인 예약 완료.', '서울 강남구 청담동 56', '2026-11-28 18:30:00', 2, TRUE);
+
+-- 10. meet_participant (밥친구 모임 참여자)
+--     주최자도 정원에 포함되므로 참여자로 함께 넣는다.
+--     2번 모임은 정원 2명이 다 찬 상태(모집중이지만 자리 없음)를 보여주기 위한 예시다.
+INSERT INTO `meet_participant` (meet_id, user_id) VALUES
+(1, 4),
+(1, 3),
+(2, 2),
+(2, 1);

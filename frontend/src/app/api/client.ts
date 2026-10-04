@@ -12,6 +12,11 @@ const API_BASE_URL: string =
 
 const TOKEN_STORAGE_KEY = 'remap.accessToken';
 
+/** fetch 를 쓰지 않는 요청(업로드 진행률이 필요한 XMLHttpRequest 등)에서 같은 기본 주소를 쓰기 위한 함수 */
+export function apiUrl(path: string): string {
+  return `${API_BASE_URL}${path}`;
+}
+
 export interface ApiFieldError {
   field: string;
   message: string;

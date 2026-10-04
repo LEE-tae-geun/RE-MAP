@@ -9,7 +9,7 @@ import java.time.LocalDateTime;
 /**
  * 맛집 응답 DTO. 목록과 상세보기 모두 이 형식을 사용한다.
  *
- * <p>Entity 를 그대로 노출하지 않는다. 등록자 정보는 테이블에 없으므로 응답에도 포함하지 않는다.
+ * <p>Entity 를 그대로 노출하지 않는다. 등록자(created_by)는 개인정보라 응답에 포함하지 않는다.
  */
 @Schema(description = "맛집 응답")
 public record RestaurantResponse(
@@ -31,6 +31,8 @@ public record RestaurantResponse(
                 BigDecimal avgRating,
         @Schema(description = "리뷰 개수", example = "218") @JsonProperty("review_count")
                 Integer reviewCount,
+        @Schema(description = "카카오맵 장소 링크. 샘플 데이터는 null") @JsonProperty("kakao_place_url")
+                String kakaoPlaceUrl,
         @Schema(description = "등록 시간") @JsonProperty("created_at") LocalDateTime createdAt) {
 
     public static RestaurantResponse from(Restaurant restaurant) {
@@ -48,6 +50,7 @@ public record RestaurantResponse(
                 restaurant.getImageUrl(),
                 restaurant.getAvgRating(),
                 restaurant.getReviewCount(),
+                restaurant.getKakaoPlaceUrl(),
                 restaurant.getCreatedAt());
     }
 }

@@ -1,0 +1,71 @@
+rules_version = '2';
+
+// =====================================================================
+// RE:MAP 밥친구 채팅 Firestore 보안 규칙
+//
+// 데이터 구조
+//   chatRooms/{meetId}                 채팅방 (모임 하나당 하나, meetId = MySQL meet.id)
+//   chatRooms/{meetId}/messages/{id}   메시지 { text, senderUid, senderName, createdAt }
+//
+// 권한의 원본은 MySQL 이다. 백엔드(POST /api/chat/token)가 MySQL 의 참여자 정보로
+// 읽을 수 있는 방(chat_read)과 쓸 수 있는 방(chat_write)을 계산해 Firebase 커스텀 토큰에 넣고,
+// 이 규칙은 그 목록만 보고 허용/거부한다.
+//
+//   - 모임 참여자만 읽기/쓰기
+//   - 만날 시간 + 3시간이 지나면 읽기만, 7일이 지나면 접근 불가 (백엔드가 목록에서 뺀다)
+//   - 메시지는 본인 이름으로만 쓸 수 있고, 수정/삭제는 불가
+//   - 그 밖의 모든 경로는 거부
+// =====================================================================
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function canRead(meetId) {
+      return signedIn()
+        && request.auth.token.chat_read is list
+        && meetId in request.auth.token.chat_read;
+    }
+
+    function canWrite(meetId) {
+      return signedIn()
+        && request.auth.token.chat_write is list
+        && meetId in request.auth.token.chat_write;
+    }
+
+    match /chatRooms/{meetId} {
+      allow read: if canRead(meetId);
+
+      // 방 정보는 쓸 수 있는 참여자가 처음 한 번만 만든다. 바꾸거나 지울 수 없다.
+      allow create: if canWrite(meetId)
+        && request.resource.data.keys().hasOnly(['meetId', 'createdAt', 'createdBy'])
+        && request.resource.data.meetId == meetId
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
+
+      match /messages/{messageId} {
+        allow read: if canRead(meetId);
+
+        allow create: if canWrite(meetId)
+          && request.resource.data.keys().hasOnly(['text', 'senderUid', 'senderName', 'createdAt'])
+          && request.resource.data.senderUid == request.auth.uid
+          && request.resource.data.senderName == request.auth.token.rm_name
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 1000
+          && request.resource.data.createdAt == request.time;
+
+        // 보낸 메시지는 고칠 수도 지울 수도 없다.
+        allow update, delete: if false;
+      }
+    }
+
+    // 위에서 허용하지 않은 모든 문서는 거부
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

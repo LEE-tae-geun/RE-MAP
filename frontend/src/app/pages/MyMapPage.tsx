@@ -14,6 +14,8 @@ import {
 import { SectionHeader } from '../components/SectionHeader';
 import { RestaurantCard } from '../components/RestaurantCard';
 import { KakaoMap } from '../components/KakaoMap';
+import { RestaurantPicker } from '../components/RestaurantPicker';
+import type { RestaurantSummary } from '../api/restaurant';
 import { useAuth } from '../contexts/AuthContext';
 import { ApiError } from '../api/client';
 import {
@@ -24,6 +26,7 @@ import {
   deleteMap,
   changeMapVisibility,
   removeRestaurantFromMap,
+  addRestaurantsToMap,
   MapSummary,
   MapDetail,
 } from '../api/map';
@@ -32,7 +35,8 @@ import {
  * 나만의 맛집 지도.
  *
  * 왼쪽에서 지도를 고르고, 오른쪽에서 그 지도에 담긴 맛집을 지도와 목록으로 본다.
- * 지도 만들기/이름 변경/공개 설정/삭제와 맛집 빼기를 모두 여기서 한다.
+ * 지도 만들기/이름 변경/공개 설정/삭제와 맛집 담기/빼기를 모두 여기서 한다.
+ * 새 지도를 만들 때 담을 맛집을 여러 곳 고를 수 있고, 만든 뒤에도 '맛집 추가'로 더 담을 수 있다.
  *
  * 목업이던 '가고싶어요 / 다녀왔어요 / 즐겨찾기' 분류는 DB 에 해당 컬럼이 없어
  * 실제 지도 목록으로 대체했다.
@@ -56,7 +60,13 @@ export function MyMapPage() {
   const [formMode, setFormMode] = useState<'create' | 'edit'>('create');
   const [formTitle, setFormTitle] = useState('');
   const [formPublic, setFormPublic] = useState(false);
+  /** 새 지도에 처음부터 담을 맛집 */
+  const [formPicked, setFormPicked] = useState<RestaurantSummary[]>([]);
   const [submitting, setSubmitting] = useState(false);
+
+  // 기존 지도에 맛집 추가 패널
+  const [addOpen, setAddOpen] = useState(false);
+  const [addPicked, setAddPicked] = useState<RestaurantSummary[]>([]);
 
   const toMessage = (error: unknown, fallback: string) =>
     error instanceof ApiError ? error.message : fallback;
@@ -123,6 +133,8 @@ export function MyMapPage() {
     setFormMode('create');
     setFormTitle('');
     setFormPublic(false);
+    setFormPicked([]);
+    setAddOpen(false);
     setFormOpen(true);
     setMessage('');
   };
@@ -143,10 +155,21 @@ export function MyMapPage() {
 
     try {
       if (formMode === 'create') {
-        const created = await createMap({ title: formTitle, is_public: formPublic });
+        // 지도 생성과 고른 맛집 담기를 서버가 한 번에 처리한다. (하나라도 실패하면 지도도 만들어지지 않는다)
+        const created = await createMap({
+          title: formTitle,
+          is_public: formPublic,
+          restaurant_ids: formPicked.map((r) => r.id),
+        });
         setFormOpen(false);
+        setFormPicked([]);
         await loadMaps(created.id);
         setSelectedMapId(created.id);
+        setMessage(
+          created.restaurant_count > 0
+            ? `'${created.title}' 지도를 만들고 맛집 ${created.restaurant_count}곳을 담았습니다.`
+            : `'${created.title}' 지도를 만들었습니다.`,
+        );
       } else if (selectedMapId !== null) {
         await updateMap(selectedMapId, { title: formTitle, is_public: formPublic });
         setFormOpen(false);
@@ -192,6 +215,38 @@ export function MyMapPage() {
       await loadMaps();
     } catch (error) {
       setMessage(toMessage(error, '지도를 삭제하지 못했습니다.'));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const openAddPanel = () => {
+    setAddPicked([]);
+    setFormOpen(false);
+    setAddOpen(true);
+    setMessage('');
+  };
+
+  const handleAddRestaurants = async () => {
+    if (!detail || addPicked.length === 0) return;
+    setSubmitting(true);
+    setMessage('');
+
+    try {
+      const result = await addRestaurantsToMap(
+        detail.map.id,
+        addPicked.map((r) => r.id),
+      );
+      setAddOpen(false);
+      setAddPicked([]);
+      await loadMaps(detail.map.id);
+      await reloadDetail();
+      setMessage(
+        `맛집 ${result.added}곳을 담았습니다.` +
+          (result.already_included > 0 ? ` (${result.already_included}곳은 이미 담겨 있었습니다)` : ''),
+      );
+    } catch (error) {
+      setMessage(toMessage(error, '맛집을 담지 못했습니다.'));
     } finally {
       setSubmitting(false);
     }
@@ -338,12 +393,28 @@ export function MyMapPage() {
             다른 사람도 볼 수 있게 공개하기
           </label>
 
+          {/* 새 지도에 처음부터 담을 맛집 (선택) */}
+          {formMode === 'create' && (
+            <div className="mt-5">
+              <p className="text-sm font-semibold text-gray-900 dark:text-white mb-2">
+                담을 맛집 고르기 <span className="font-normal text-gray-500">(선택, 나중에 추가해도 돼요)</span>
+              </p>
+              <RestaurantPicker selected={formPicked} onChange={setFormPicked} />
+            </div>
+          )}
+
           <button
             type="submit"
             disabled={submitting || formTitle.trim().length === 0}
             className="mt-4 bg-gradient-to-r from-orange-500 to-amber-600 text-white rounded-xl py-2.5 px-6 text-sm font-semibold hover:shadow-lg transition-all disabled:opacity-60 disabled:cursor-not-allowed"
           >
-            {submitting ? '처리 중...' : formMode === 'create' ? '만들기' : '저장'}
+            {submitting
+              ? '처리 중...'
+              : formMode === 'create'
+                ? formPicked.length > 0
+                  ? `만들고 ${formPicked.length}곳 담기`
+                  : '만들기'
+                : '저장'}
           </button>
         </form>
       )}
@@ -364,6 +435,14 @@ export function MyMapPage() {
               </div>
 
               <div className="flex gap-2">
+                <button
+                  onClick={openAddPanel}
+                  disabled={submitting}
+                  className="flex items-center gap-1.5 rounded-xl py-2 px-4 text-sm font-semibold bg-gradient-to-r from-orange-500 to-amber-600 text-white hover:shadow-lg transition-all disabled:opacity-60"
+                >
+                  <Plus className="w-4 h-4" />
+                  맛집 추가
+                </button>
                 <button
                   onClick={handleToggleVisibility}
                   disabled={submitting}
@@ -397,6 +476,35 @@ export function MyMapPage() {
                 </button>
               </div>
             </div>
+
+            {/* 이 지도에 맛집 추가 (여러 곳 선택) */}
+            {addOpen && (
+              <div className="mb-5">
+                <div className="flex items-center justify-between mb-2">
+                  <p className="text-sm font-semibold text-gray-900 dark:text-white">
+                    '{detail.map.title}'에 담을 맛집 고르기
+                  </p>
+                  <button
+                    onClick={() => setAddOpen(false)}
+                    className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+                <RestaurantPicker
+                  selected={addPicked}
+                  onChange={setAddPicked}
+                  excludeIds={detail.restaurants.map((r) => r.id)}
+                />
+                <button
+                  onClick={handleAddRestaurants}
+                  disabled={submitting || addPicked.length === 0}
+                  className="mt-3 bg-gradient-to-r from-orange-500 to-amber-600 text-white rounded-xl py-2.5 px-6 text-sm font-semibold hover:shadow-lg transition-all disabled:opacity-60 disabled:cursor-not-allowed"
+                >
+                  {submitting ? '담는 중...' : `${addPicked.length}곳 담기`}
+                </button>
+              </div>
+            )}
 
             {/* 카카오 지도 */}
             <KakaoMap
@@ -438,12 +546,20 @@ export function MyMapPage() {
             <div className="bg-white dark:bg-gray-800 rounded-2xl p-12 text-center shadow-sm border border-gray-100 dark:border-gray-700 transition-colors">
               <MapPin className="w-16 h-16 text-gray-300 mx-auto mb-4" />
               <p className="text-gray-500 dark:text-gray-400 mb-4">이 지도에 담은 맛집이 없습니다.</p>
-              <Link
-                to="/map"
-                className="inline-block bg-gradient-to-r from-orange-500 to-amber-600 text-white rounded-xl py-2 px-6 font-semibold hover:shadow-lg transition-all"
-              >
-                맛집 찾아보기
-              </Link>
+              <div className="flex justify-center gap-2">
+                <button
+                  onClick={openAddPanel}
+                  className="bg-gradient-to-r from-orange-500 to-amber-600 text-white rounded-xl py-2 px-6 font-semibold hover:shadow-lg transition-all"
+                >
+                  맛집 고르기
+                </button>
+                <Link
+                  to="/map"
+                  className="inline-block bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 rounded-xl py-2 px-6 font-semibold hover:bg-gray-200 transition-all"
+                >
+                  맛집 찾아보기
+                </Link>
+              </div>
             </div>
           ) : (
             <div

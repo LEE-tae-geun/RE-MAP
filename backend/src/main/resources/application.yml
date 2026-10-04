@@ -31,6 +31,12 @@ spring:
       hibernate:
         format_sql: true
 
+  servlet:
+    multipart:
+      # 동영상(100MB)까지 받을 수 있게 늘린다. 종류별 제한(사진 10MB)은 FileStorageService 가 따로 확인한다.
+      max-file-size: 100MB
+      max-request-size: 101MB
+
   sql:
     init:
       # schema.sql 은 상단에 DROP TABLE 이 있어 실행할 때마다 데이터가 지워진다.
@@ -51,6 +57,40 @@ jwt:
   secret: ${JWT_SECRET:remap-local-dev-only-secret-key-change-me-before-deploy-0123456789}
   # Access Token 만료 시간(분)
   access-token-expiration-minutes: ${JWT_EXPIRATION_MINUTES:60}
+
+# AI 맞춤 맛집 추천 (Anthropic Claude)
+# API 키는 환경변수로만 넣는다. 비워 두면 AI 없이 규칙 기반으로 추천한다.
+#   setx ANTHROPIC_API_KEY "발급받은_키"
+ai:
+  anthropic:
+    api-key: ${ANTHROPIC_API_KEY:}
+    model: ${ANTHROPIC_MODEL:claude-sonnet-5}
+    base-url: ${ANTHROPIC_BASE_URL:https://api.anthropic.com}
+    timeout-seconds: 20
+
+# 게시글 사진/동영상 업로드
+# 파일은 서버 디스크에 저장된다. 기본값은 실행한 폴더 아래 uploads/ (저장소에는 올리지 않는다)
+#   setx UPLOAD_DIR "D:\remap-uploads"   (다른 곳에 두고 싶을 때)
+upload:
+  dir: ${UPLOAD_DIR:./uploads}
+  max-image-mb: 10
+  max-video-mb: 100
+
+# 카카오 로컬 API (맛집 등록 시 카카오맵에 실제로 있는 식당인지 확인)
+# 프론트엔드 지도용 JavaScript 키와 다른 "REST API 키" 다. 환경변수로만 넣는다.
+#   setx KAKAO_REST_API_KEY "REST_API_키"
+# 비워 두면 맛집 등록만 막히고(503) 조회 등 나머지는 그대로 동작한다.
+kakao:
+  rest-api-key: ${KAKAO_REST_API_KEY:}
+  local:
+    base-url: ${KAKAO_LOCAL_BASE_URL:https://dapi.kakao.com}
+
+# 밥친구 실시간 채팅 (Firebase)
+# 서비스 계정 JSON 파일 경로를 환경변수로 넣는다. 파일은 저장소에 올리지 않는다.
+#   setx FIREBASE_SERVICE_ACCOUNT_PATH "C:\secure\remap-firebase.json"
+# 비워 두면 채팅만 꺼지고 나머지 기능은 그대로 동작한다.
+firebase:
+  service-account-path: ${FIREBASE_SERVICE_ACCOUNT_PATH:}
 
 server:
   port: 8080

@@ -103,6 +103,10 @@ public class SecurityConfig {
                                         .permitAll()
                                         // 맛집 탐색/상세조회는 비로그인 사용자도 볼 수 있어야 한다.
                                         // 등록(POST)은 아래 anyRequest 규칙에 걸려 인증이 필요하다.
+                                        // 카카오 장소 검색은 카카오 API 사용량이 걸려 있어 로그인이 필요하다.
+                                        // 아래 맛집 조회 공개 규칙보다 먼저 둔다.
+                                        .requestMatchers("/api/restaurants/kakao-search")
+                                        .authenticated()
                                         .requestMatchers(
                                                 HttpMethod.GET,
                                                 "/api/restaurants",
@@ -116,6 +120,39 @@ public class SecurityConfig {
                                         // 지도 상세는 공개 지도라면 누구나 볼 수 있다.
                                         // 비공개 여부는 서비스 계층에서 다시 확인한다.
                                         .requestMatchers(HttpMethod.GET, "/api/maps/*")
+                                        .permitAll()
+                                        // 내 모임 목록은 로그인이 필요하다. 아래 공개 규칙보다 먼저 둔다.
+                                        .requestMatchers("/api/meets/me", "/api/meets/me/**")
+                                        .authenticated()
+                                        // 모임 목록/상세/인원 확인은 누구나 볼 수 있다.
+                                        // 생성, 참여, 수정, 삭제는 아래 /api/** 규칙에 걸려 로그인이 필요하다.
+                                        .requestMatchers(
+                                                HttpMethod.GET,
+                                                "/api/meets",
+                                                "/api/meets/*",
+                                                "/api/meets/*/capacity")
+                                        .permitAll()
+                                        // 내가 쓴 글은 로그인이 필요하다. 아래 공개 규칙보다 먼저 둔다.
+                                        .requestMatchers("/api/boards/me")
+                                        .authenticated()
+                                        // 게시글 목록/상세와 댓글 목록은 누구나 볼 수 있다.
+                                        // 작성, 수정, 삭제는 아래 /api/** 규칙에 걸려 로그인이 필요하다.
+                                        .requestMatchers(
+                                                HttpMethod.GET,
+                                                "/api/boards",
+                                                "/api/boards/*",
+                                                "/api/boards/*/comments")
+                                        .permitAll()
+                                        // 메인 화면 요약(숫자)은 누구나 볼 수 있다.
+                                        .requestMatchers(HttpMethod.GET, "/api/home/summary")
+                                        .permitAll()
+                                        // 팔로워/팔로잉 목록과 수는 누구나 볼 수 있다.
+                                        // 팔로우/언팔로우는 아래 /api/** 규칙에 걸려 로그인이 필요하다.
+                                        .requestMatchers(
+                                                HttpMethod.GET,
+                                                "/api/users/*/followers",
+                                                "/api/users/*/followings",
+                                                "/api/users/*/follow-stats")
                                         .permitAll()
                                         .requestMatchers(
                                                 "/swagger-ui/**",

@@ -28,8 +28,8 @@ export interface MapInput {
   is_public: boolean;
 }
 
-/** 지도 생성. */
-export function createMap(input: MapInput): Promise<MapSummary> {
+/** 지도 생성. restaurant_ids 를 주면 만들면서 그 맛집들을 함께 담는다. (한 번에 처리) */
+export function createMap(input: MapInput & { restaurant_ids?: number[] }): Promise<MapSummary> {
   return apiRequest<MapSummary>('/maps', { method: 'POST', body: input, auth: true });
 }
 
@@ -90,6 +90,23 @@ export function addRestaurantToMap(mapId: number, restaurantId: number): Promise
 export function removeRestaurantFromMap(mapId: number, restaurantId: number): Promise<void> {
   return apiRequest<void>(`/maps/${mapId}/restaurants/${restaurantId}`, {
     method: 'DELETE',
+    auth: true,
+  });
+}
+
+export interface AddRestaurantsResult {
+  map: MapSummary;
+  /** 새로 담은 수 */
+  added: number;
+  /** 이미 담겨 있어 건너뛴 수 */
+  already_included: number;
+}
+
+/** 지도에 맛집 여러 곳을 한 번에 담는다. 이미 담긴 곳은 건너뛴다. */
+export function addRestaurantsToMap(mapId: number, restaurantIds: number[]): Promise<AddRestaurantsResult> {
+  return apiRequest<AddRestaurantsResult>(`/maps/${mapId}/restaurants`, {
+    method: 'POST',
+    body: { restaurant_ids: restaurantIds },
     auth: true,
   });
 }

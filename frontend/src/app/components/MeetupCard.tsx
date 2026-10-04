@@ -1,4 +1,5 @@
 import { Calendar, Clock, MapPin, Users, ArrowRight } from 'lucide-react';
+import { Link } from 'react-router';
 
 interface MeetupCardProps {
   title: string;
@@ -8,9 +9,16 @@ interface MeetupCardProps {
   currentCount: number;
   maxCount: number;
   description: string;
-  tags: string[];
+  /** 실제 모임 데이터에는 태그가 없어 생략할 수 있다. */
+  tags?: string[];
   hostName: string;
   hostAvatar?: string;
+  /** 넘기면 버튼이 이 주소(모임 상세)로 이동한다. */
+  to?: string;
+  /** 모집중 / 모집 마감 / 정원 마감 / 기한 종료. 생략하면 모집중 */
+  statusLabel?: string;
+  /** 보는 사람이 이미 참여한 모임인지 */
+  joined?: boolean;
 }
 
 export function MeetupCard({
@@ -21,12 +29,19 @@ export function MeetupCard({
   currentCount,
   maxCount,
   description,
-  tags,
+  tags = [],
   hostName,
-  hostAvatar
+  hostAvatar,
+  to,
+  statusLabel = '모집중',
+  joined = false
 }: MeetupCardProps) {
   const spotsLeft = maxCount - currentCount;
-  const isAlmostFull = spotsLeft <= 2;
+  const isRecruiting = statusLabel === '모집중';
+  // 자리가 0 이면 '정원 마감' 으로 표시되므로 마감임박은 남은 자리가 있을 때만 붙인다.
+  const isAlmostFull = isRecruiting && spotsLeft > 0 && spotsLeft <= 2;
+  const buttonLabel = joined ? '참여 중' : isRecruiting ? '참여하기' : '자세히 보기';
+  const buttonClass = 'bg-gradient-to-r from-orange-500 to-amber-600 text-white rounded-xl py-2.5 px-5 text-sm font-semibold hover:shadow-lg hover:shadow-orange-500/50 transition-all duration-200 flex items-center gap-2 group';
 
   return (
     <div className="bg-white dark:bg-gray-800 rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 border border-gray-100 dark:border-gray-700">
@@ -39,12 +54,21 @@ export function MeetupCard({
                   마감임박
                 </span>
               )}
-              <span className="bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 text-xs font-semibold px-2 py-1 rounded-full transition-colors">
-                모집중
+              <span className={`text-xs font-semibold px-2 py-1 rounded-full transition-colors ${
+                isRecruiting
+                  ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400'
+                  : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300'
+              }`}>
+                {statusLabel}
               </span>
+              {joined && (
+                <span className="bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-400 text-xs font-semibold px-2 py-1 rounded-full transition-colors">
+                  참여 중
+                </span>
+              )}
             </div>
             <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2 transition-colors">{title}</h3>
-            <p className="text-sm text-gray-600 dark:text-gray-400 mb-4 transition-colors">{description}</p>
+            <p className="text-sm text-gray-600 dark:text-gray-400 mb-4 transition-colors line-clamp-2">{description}</p>
           </div>
         </div>
 
@@ -75,6 +99,7 @@ export function MeetupCard({
           </div>
         </div>
 
+        {tags.length > 0 && (
         <div className="flex flex-wrap gap-2 mb-4">
           {tags.map((tag) => (
             <span 
@@ -85,6 +110,7 @@ export function MeetupCard({
             </span>
           ))}
         </div>
+        )}
 
         <div className="flex items-center justify-between pt-4 border-t border-gray-100 dark:border-gray-700 transition-colors">
           <div className="flex items-center gap-3">
@@ -103,10 +129,17 @@ export function MeetupCard({
             </div>
           </div>
 
-          <button className="bg-gradient-to-r from-orange-500 to-amber-600 text-white rounded-xl py-2.5 px-5 text-sm font-semibold hover:shadow-lg hover:shadow-orange-500/50 transition-all duration-200 flex items-center gap-2 group">
-            참여하기
-            <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-          </button>
+          {to ? (
+            <Link to={to} className={buttonClass}>
+              {buttonLabel}
+              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+            </Link>
+          ) : (
+            <button className={buttonClass}>
+              {buttonLabel}
+              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+            </button>
+          )}
         </div>
       </div>
     </div>

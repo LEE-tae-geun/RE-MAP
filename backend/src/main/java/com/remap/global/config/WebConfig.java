@@ -1,7 +1,10 @@
 package com.remap.global.config;
 
+import com.remap.upload.service.FileStorageService;
 import java.io.IOException;
+import java.util.concurrent.TimeUnit;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.CacheControl;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
@@ -19,14 +22,28 @@ import org.springframework.web.servlet.resource.PathResourceResolver;
  * React Router 가 이어받게 한다.
  *
  * <p>단, /api 와 Swagger 경로는 컨트롤러가 처리해야 하므로 index.html 로 보내지 않는다.
+ *
+ * <p>게시글에 올린 사진/동영상은 /uploads/** 로 디스크(upload.dir)에서 바로 내려준다. 동영상 구간 탐색(Range 요청)도 여기서
+ * 처리된다.
  */
 @Configuration
 public class WebConfig implements WebMvcConfigurer {
 
-    private static final String[] BACKEND_PREFIXES = {"api/", "swagger-ui", "v3/api-docs"};
+    private static final String[] BACKEND_PREFIXES = {"api/", "swagger-ui", "v3/api-docs", "uploads/"};
+
+    private final FileStorageService storageService;
+
+    public WebConfig(FileStorageService storageService) {
+        this.storageService = storageService;
+    }
 
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
+        // 업로드 파일. 파일 이름이 UUID 라 내용이 바뀌지 않으므로 오래 캐시해도 된다.
+        registry.addResourceHandler("/uploads/**")
+                .addResourceLocations(storageService.rootDirectory().toUri().toString())
+                .setCacheControl(CacheControl.maxAge(30, TimeUnit.DAYS).cachePublic());
+
         registry.addResourceHandler("/**")
                 .addResourceLocations("classpath:/static/")
                 .resourceChain(true)

@@ -60,6 +60,21 @@ public class User {
         return new User(email, encodedPassword, userName);
     }
 
+    /** 이름과 프로필 사진을 바꾼다. 사진 주소 검사는 서비스 계층에서 끝낸 뒤 호출한다. null 이면 사진을 지운다. */
+    public void updateProfile(String userName, String profileImage) {
+        this.userName = userName;
+        this.profileImage = profileImage;
+    }
+
+    /**
+     * 비밀번호를 바꾼다.
+     *
+     * @param encodedPassword 반드시 암호화가 끝난 비밀번호를 넘겨야 한다.
+     */
+    public void changePassword(String encodedPassword) {
+        this.password = encodedPassword;
+    }
+
     public Long getId() {
         return id;
     }

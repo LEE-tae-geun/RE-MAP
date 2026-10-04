@@ -13,8 +13,8 @@ import org.hibernate.annotations.CreationTimestamp;
 /**
  * 맛집 엔티티. schema.sql 의 restaurant 테이블과 1:1로 대응한다.
  *
- * <p>현재 테이블에는 등록자(회원)를 가리키는 컬럼이 없다. 따라서 "누가 이 맛집을 등록했는지"는 DB 에 남지 않는다. 등록자를 기록해야 한다면
- * restaurant 테이블에 created_by 컬럼과 user 테이블로의 FK 를 추가해야 한다.
+ * <p>사용자 등록은 카카오맵에서 실제로 확인된 장소만 받는다. 상호명, 주소, 좌표, 전화번호, 카테고리는 사용자가 보낸 값이 아니라 카카오가
+ * 돌려준 값으로 채운다. 소개, 영업시간, 가격대, 이미지처럼 카카오가 주지 않는 항목만 사용자가 적는다.
  */
 @Entity
 @Table(name = "restaurant")
@@ -25,6 +25,10 @@ public class Restaurant {
     @Column(name = "id")
     private Long id;
 
+    /** 카카오맵 장소 id. 같은 가게의 중복 등록을 막는 기준이다. 샘플 데이터는 null 이다. */
+    @Column(name = "kakao_place_id", length = 20, unique = true)
+    private String kakaoPlaceId;
+
     /** 상호명 */
     @Column(name = "name", nullable = false, length = 100)
     private String name;
@@ -32,6 +36,10 @@ public class Restaurant {
     /** 한식/중식/일식/양식 등 */
     @Column(name = "category", nullable = false, length = 50)
     private String category;
+
+    /** 카카오 원본 분류. 우리 분류(category)로 바꾸기 전 값을 남겨 둔다. */
+    @Column(name = "kakao_category", length = 100)
+    private String kakaoCategory;
 
     @Column(name = "address", nullable = false, length = 255)
     private String address;
@@ -66,6 +74,10 @@ public class Restaurant {
     @Column(name = "image_url", length = 500)
     private String imageUrl;
 
+    /** 카카오맵 장소 페이지 링크 */
+    @Column(name = "kakao_place_url", length = 255)
+    private String kakaoPlaceUrl;
+
     /** 평점 평균. 리뷰가 바뀔 때마다 ReviewService 가 refreshRating 으로 갱신한다. */
     @Column(name = "avg_rating", nullable = false, precision = 2, scale = 1)
     private BigDecimal avgRating = BigDecimal.ZERO;
@@ -74,51 +86,83 @@ public class Restaurant {
     @Column(name = "review_count", nullable = false)
     private Integer reviewCount = 0;
 
+    /** 출처. SAMPLE(SQL 스크립트), USER(사용자 등록), KAKAO_SEED(미리 채운 데이터) */
+    @Column(name = "source", nullable = false, length = 20)
+    private String source = SOURCE_SAMPLE;
+
+    /** 등록한 회원 번호. 샘플은 null, 회원이 탈퇴하면 DB 가 null 로 바꾼다. */
+    @Column(name = "created_by")
+    private Long createdBy;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
+    public static final String SOURCE_SAMPLE = "SAMPLE";
+    public static final String SOURCE_USER = "USER";
+
     /** JPA 기본 생성자. 직접 호출하지 않는다. */
     protected Restaurant() {}
 
-    private Restaurant(
-            String name,
-            String category,
-            String address,
-            BigDecimal latitude,
-            BigDecimal longitude,
+    /**
+     * 카카오맵에서 확인된 장소로 맛집을 만든다.
+     *
+     * <p>사용자가 직접 위경도나 주소를 입력해 만드는 방법은 두지 않는다. 존재하지 않는 가게가 등록되는 것을 막기 위해서다.
+     *
+     * @param place 서버가 카카오 API 로 다시 조회한 장소 정보
+     */
+    public static Restaurant registerFromKakao(
+            KakaoPlaceInfo place,
             String description,
-            String phone,
             String openHours,
             String priceRange,
-            String imageUrl) {
-        this.name = name;
-        this.category = category;
-        this.address = address;
-        this.latitude = latitude;
-        this.longitude = longitude;
-        this.description = description;
-        this.phone = phone;
-        this.openHours = openHours;
-        this.priceRange = priceRange;
-        this.imageUrl = imageUrl;
+            String imageUrl,
+            Long createdBy) {
+
+        Restaurant r = new Restaurant();
+        r.kakaoPlaceId = place.kakaoPlaceId();
+        r.name = place.name();
+        r.category = place.category();
+        r.kakaoCategory = place.kakaoCategory();
+        r.address = place.address();
+        r.latitude = place.latitude();
+        r.longitude = place.longitude();
+        r.phone = place.phone();
+        r.kakaoPlaceUrl = place.placeUrl();
+        r.description = description;
+        r.openHours = openHours;
+        r.priceRange = priceRange;
+        r.imageUrl = imageUrl;
+        r.source = SOURCE_USER;
+        r.createdBy = createdBy;
+        return r;
     }
 
-    public static Restaurant create(
+    /**
+     * 카카오 장소 id 가 없던 샘플 맛집이 카카오의 같은 가게로 확인되면 연결한다.
+     *
+     * <p>이후 같은 가게를 다시 등록하려 하면 카카오 장소 id 로 바로 찾을 수 있다.
+     */
+    public void linkKakaoPlace(KakaoPlaceInfo place) {
+        this.kakaoPlaceId = place.kakaoPlaceId();
+        this.kakaoCategory = place.kakaoCategory();
+        this.kakaoPlaceUrl = place.placeUrl();
+        if (this.phone == null) {
+            this.phone = place.phone();
+        }
+    }
+
+    /** 카카오에서 확인한 장소 정보. 서버가 카카오 API 응답으로만 만든다. */
+    public record KakaoPlaceInfo(
+            String kakaoPlaceId,
             String name,
             String category,
+            String kakaoCategory,
             String address,
             BigDecimal latitude,
             BigDecimal longitude,
-            String description,
             String phone,
-            String openHours,
-            String priceRange,
-            String imageUrl) {
-        return new Restaurant(
-                name, category, address, latitude, longitude,
-                description, phone, openHours, priceRange, imageUrl);
-    }
+            String placeUrl) {}
 
     /**
      * 리뷰가 추가/수정/삭제된 뒤 평점 평균과 리뷰 수를 다시 반영한다.
@@ -132,6 +176,26 @@ public class Restaurant {
 
     public Long getId() {
         return id;
+    }
+
+    public String getKakaoPlaceId() {
+        return kakaoPlaceId;
+    }
+
+    public String getKakaoCategory() {
+        return kakaoCategory;
+    }
+
+    public String getKakaoPlaceUrl() {
+        return kakaoPlaceUrl;
+    }
+
+    public String getSource() {
+        return source;
+    }
+
+    public Long getCreatedBy() {
+        return createdBy;
     }
 
     public String getName() {

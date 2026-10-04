@@ -28,4 +28,8 @@ public interface MapRestaurantRepository extends JpaRepository<MapRestaurant, Ma
     /** 내가 어느 지도에든 담아 둔 맛집 id 목록. 저장 버튼 상태 표시에 쓴다. */
     @Query("SELECT DISTINCT mr.restaurantId FROM MapRestaurant mr WHERE mr.userId = :userId")
     List<Long> findRestaurantIdsByUserId(@Param("userId") Long userId);
+
+    /** 내가 저장한 맛집 수. 여러 지도에 담긴 같은 맛집은 한 번만 센다. 마이페이지에서 쓴다. */
+    @Query("SELECT COUNT(DISTINCT mr.restaurantId) FROM MapRestaurant mr WHERE mr.userId = :userId")
+    long countDistinctRestaurantsByUserId(@Param("userId") Long userId);
 }

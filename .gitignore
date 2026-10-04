@@ -15,6 +15,12 @@ backend/config/
 application-local.yml
 application-secret.yml
 
+# Firebase 서비스 계정 비밀키 (채팅 토큰 서명용). 절대 올리지 않는다.
+*firebase-adminsdk*.json
+*service-account*.json
+firebase/.firebase/
+firebase/*-debug.log
+
 
 # ---------------------------------------------------------------------
 # 개인 작업 메모
@@ -27,6 +33,8 @@ application-secret.yml
 # 백엔드 (Maven / Spring Boot)
 # ---------------------------------------------------------------------
 backend/target/
+# 게시글에 올린 사진/동영상 (사용자 파일)
+uploads/
 backend/.mvn/wrapper/maven-wrapper.jar
 *.log
 logs/

@@ -18,7 +18,23 @@ public record RestaurantSearchCondition(
         String category,
         BigDecimal latitude,
         BigDecimal longitude,
-        Double radiusKm) {
+        Double radiusKm,
+        /** 시/도. 주소 앞부분으로 판단한다. (Province 참고) */
+        Province province,
+        /** 시/군/구. 주소 안의 단어로 완전 일치한다. ("서구" 가 "강서구" 에 걸리지 않는다) */
+        String city) {
+
+    /** 시/도, 시/군/구 조건이 없는 기존 형태. 다른 기능(AI 추천, 주변 검색)이 그대로 쓴다. */
+    public RestaurantSearchCondition(
+            String name,
+            String region,
+            String category,
+            BigDecimal latitude,
+            BigDecimal longitude,
+            Double radiusKm) {
+        this(name, region, category, latitude, longitude, radiusKm, null, null);
+    }
+
 
     /** 위치 기반 검색 기본 반경(km) */
     public static final double DEFAULT_RADIUS_KM = 3.0;

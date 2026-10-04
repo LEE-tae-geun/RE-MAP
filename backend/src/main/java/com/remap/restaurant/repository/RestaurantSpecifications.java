@@ -53,6 +53,25 @@ public final class RestaurantSpecifications {
                                 ESCAPE_CHAR));
             }
 
+            if (condition.province() != null) {
+                // "충남 ..." / "충청남도 ..." 처럼 시/도 표기가 여러 가지라 그중 하나로 시작하면 된다.
+                predicates.add(
+                        cb.or(
+                                condition.province().addressPrefixes().stream()
+                                        .map(prefix -> cb.like(root.get("address"), escape(prefix) + " %", ESCAPE_CHAR))
+                                        .toArray(Predicate[]::new)));
+            }
+
+            if (StringUtils.hasText(condition.city())) {
+                // 주소를 공백으로 나눈 단어 중 하나와 정확히 같아야 한다.
+                // "서구" 를 고르면 "부산 서구 ..." 는 걸리고 "부산 강서구 ..." 는 걸리지 않는다.
+                String city = escape(condition.city().trim());
+                predicates.add(
+                        cb.or(
+                                cb.like(root.get("address"), "% " + city + " %", ESCAPE_CHAR),
+                                cb.like(root.get("address"), "% " + city, ESCAPE_CHAR)));
+            }
+
             if (StringUtils.hasText(condition.category())) {
                 predicates.add(cb.equal(root.get("category"), condition.category()));
             }
@@ -99,11 +118,12 @@ public final class RestaurantSpecifications {
 
     /** 사용자가 입력한 % 나 _ 가 와일드카드로 동작하지 않도록 이스케이프한다. */
     private static String containsPattern(String keyword) {
-        String escaped =
-                keyword.trim()
-                        .replace(String.valueOf(ESCAPE_CHAR), ESCAPE_CHAR + "" + ESCAPE_CHAR)
-                        .replace("%", ESCAPE_CHAR + "%")
-                        .replace("_", ESCAPE_CHAR + "_");
-        return "%" + escaped + "%";
+        return "%" + escape(keyword.trim()) + "%";
+    }
+
+    private static String escape(String value) {
+        return value.replace(String.valueOf(ESCAPE_CHAR), ESCAPE_CHAR + "" + ESCAPE_CHAR)
+                .replace("%", ESCAPE_CHAR + "%")
+                .replace("_", ESCAPE_CHAR + "_");
     }
 }

@@ -1,4 +1,6 @@
 import React from 'react';
+import { Link, useNavigate } from 'react-router';
+import { Settings } from 'lucide-react';
 import { Bell, MapPin, MessageSquare, Star, UserPlus, X, CheckCheck } from 'lucide-react';
 import { useNotifications, Notification } from '../contexts/NotificationsContext';
 
@@ -23,10 +25,19 @@ const TYPE_LABEL: Record<Notification['type'], string> = {
   follow: '팔로우',
 };
 
-function NotifRow({ n, onDismiss }: { n: Notification; onDismiss: (id: number) => void }) {
+function NotifRow({
+  n,
+  onDismiss,
+  onOpen,
+}: {
+  n: Notification;
+  onDismiss: (id: number) => void;
+  onOpen: (n: Notification) => void;
+}) {
   return (
     <div
-      className={`relative flex items-start gap-4 px-5 py-4 transition-colors hover:bg-orange-50/50 dark:hover:bg-orange-900/10 ${
+      onClick={() => onOpen(n)}
+      className={`relative flex items-start gap-4 px-5 py-4 transition-colors hover:bg-orange-50/50 dark:hover:bg-orange-900/10 cursor-pointer ${
         !n.read ? 'bg-orange-50/30 dark:bg-orange-900/5' : ''
       }`}
     >
@@ -50,7 +61,10 @@ function NotifRow({ n, onDismiss }: { n: Notification; onDismiss: (id: number) =
         <p className="text-[11px] text-orange-400 dark:text-orange-500 mt-1">{n.time}</p>
       </div>
       <button
-        onClick={() => onDismiss(n.id)}
+        onClick={(e) => {
+          e.stopPropagation();
+          onDismiss(n.id);
+        }}
         className="flex-shrink-0 mt-1 text-gray-300 hover:text-gray-500 dark:text-gray-600 dark:hover:text-gray-400 transition-colors"
         aria-label="알림 삭제"
       >
@@ -61,7 +75,14 @@ function NotifRow({ n, onDismiss }: { n: Notification; onDismiss: (id: number) =
 }
 
 export function NotificationsPage() {
-  const { notifications, unreadCount, markAllRead, dismiss } = useNotifications();
+  const { notifications, unreadCount, markAllRead, dismiss, markRead } = useNotifications();
+  const navigate = useNavigate();
+
+  // 누르면 읽음으로 바꾸고 관련 화면으로 이동한다.
+  const open = (n: Notification) => {
+    markRead(n.id);
+    if (n.link) navigate(n.link);
+  };
 
   const unread = notifications.filter((n) => !n.read);
   const read = notifications.filter((n) => n.read);
@@ -82,15 +103,24 @@ export function NotificationsPage() {
               </p>
             </div>
           </div>
-          {unreadCount > 0 && (
-            <button
-              onClick={markAllRead}
-              className="flex items-center gap-1.5 text-sm font-medium text-orange-500 hover:text-orange-600 dark:hover:text-orange-400 transition-colors"
+          <div className="flex items-center gap-4">
+            {unreadCount > 0 && (
+              <button
+                onClick={markAllRead}
+                className="flex items-center gap-1.5 text-sm font-medium text-orange-500 hover:text-orange-600 dark:hover:text-orange-400 transition-colors"
+              >
+                <CheckCheck className="w-4 h-4" />
+                모두 읽음
+              </button>
+            )}
+            <Link
+              to="/mypage?settings=notifications"
+              className="flex items-center gap-1.5 text-sm font-medium text-gray-500 hover:text-orange-600 dark:text-gray-400 transition-colors"
             >
-              <CheckCheck className="w-4 h-4" />
-              모두 읽음
-            </button>
-          )}
+              <Settings className="w-4 h-4" />
+              알림 설정
+            </Link>
+          </div>
         </div>
 
         {/* Unread section */}
@@ -101,7 +131,7 @@ export function NotificationsPage() {
             </h2>
             <div className="rounded-2xl overflow-hidden border border-orange-100 dark:border-orange-900/30 bg-white dark:bg-gray-900 shadow-sm divide-y divide-gray-50 dark:divide-gray-800/60">
               {unread.map((n) => (
-                <NotifRow key={n.id} n={n} onDismiss={dismiss} />
+                <NotifRow key={n.id} n={n} onDismiss={dismiss} onOpen={open} />
               ))}
             </div>
           </section>
@@ -115,7 +145,7 @@ export function NotificationsPage() {
             </h2>
             <div className="rounded-2xl overflow-hidden border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900 shadow-sm divide-y divide-gray-50 dark:divide-gray-800/60">
               {read.map((n) => (
-                <NotifRow key={n.id} n={n} onDismiss={dismiss} />
+                <NotifRow key={n.id} n={n} onDismiss={dismiss} onOpen={open} />
               ))}
             </div>
           </section>

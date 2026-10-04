@@ -5,10 +5,14 @@ import com.remap.global.exception.ErrorCode;
 import com.remap.global.jwt.JwtTokenProvider;
 import com.remap.user.dto.LoginRequest;
 import com.remap.user.dto.LoginResponse;
+import com.remap.user.dto.PasswordChangeRequest;
+import com.remap.user.dto.ProfileUpdateRequest;
 import com.remap.user.dto.SignupRequest;
 import com.remap.user.dto.SignupResponse;
 import com.remap.user.dto.UserInfoResponse;
 import com.remap.user.entity.User;
+import com.remap.upload.service.FileStorageService;
+import com.remap.upload.service.MediaKind;
 import com.remap.user.repository.UserRepository;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -22,14 +26,17 @@ public class UserService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
+    private final FileStorageService storageService;
 
     public UserService(
             UserRepository userRepository,
             PasswordEncoder passwordEncoder,
-            JwtTokenProvider jwtTokenProvider) {
+            JwtTokenProvider jwtTokenProvider,
+            FileStorageService storageService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtTokenProvider = jwtTokenProvider;
+        this.storageService = storageService;
     }
 
     /**
@@ -97,5 +104,59 @@ public class UserService {
                         .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
 
         return UserInfoResponse.from(user);
+    }
+
+    /**
+     * 내 프로필(이름, 사진)을 바꾼다.
+     *
+     * <p>사진은 이 서버에 올린 이미지 파일만 받는다. 외부 주소를 넣으면 다른 사람이 내 프로필을 볼 때 그 주소로 요청이 가게 되므로
+     * 막는다. 비워서 보내면 사진을 지운다.
+     */
+    @Transactional
+    public UserInfoResponse updateProfile(Long userId, ProfileUpdateRequest request) {
+
+        User user = findUserOrThrow(userId);
+
+        String image =
+                request.profileImage() == null || request.profileImage().isBlank()
+                        ? null
+                        : request.profileImage().trim();
+
+        if (image != null && !storageService.isStoredMedia(image, MediaKind.Category.IMAGE)) {
+            throw new BusinessException(ErrorCode.INVALID_PROFILE_IMAGE);
+        }
+
+        user.updateProfile(request.userName().trim(), image);
+
+        return UserInfoResponse.from(user);
+    }
+
+    /**
+     * 비밀번호를 바꾼다. 지금 비밀번호가 맞아야 한다.
+     *
+     * <p>로그인 토큰은 비밀번호와 묶여 있지 않아 바꾼 뒤에도 이미 받은 토큰은 만료 시간까지 쓸 수 있다.
+     */
+    @Transactional
+    public void changePassword(Long userId, PasswordChangeRequest request) {
+
+        User user = findUserOrThrow(userId);
+
+        if (!passwordEncoder.matches(request.currentPassword(), user.getPassword())) {
+            throw new BusinessException(ErrorCode.WRONG_CURRENT_PASSWORD);
+        }
+        if (!request.newPassword().equals(request.newPasswordConfirm())) {
+            throw new BusinessException(ErrorCode.PASSWORD_MISMATCH);
+        }
+        if (passwordEncoder.matches(request.newPassword(), user.getPassword())) {
+            throw new BusinessException(ErrorCode.SAME_AS_OLD_PASSWORD);
+        }
+
+        user.changePassword(passwordEncoder.encode(request.newPassword()));
+    }
+
+    private User findUserOrThrow(Long userId) {
+        return userRepository
+                .findById(userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
     }
 }

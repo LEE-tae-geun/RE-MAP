@@ -1,0 +1,15 @@
+{
+  "name": "remap-firebase",
+  "private": true,
+  "description": "RE:MAP 밥친구 채팅 Firestore 보안 규칙 배포/테스트",
+  "type": "module",
+  "scripts": {
+    "test:rules": "firebase emulators:exec --only firestore --project demo-remap \"node rules.test.mjs\"",
+    "deploy:rules": "firebase deploy --only firestore:rules"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^5.0.2",
+    "firebase": "^12.19.0",
+    "firebase-tools": "^15.32.1"
+  }
+}

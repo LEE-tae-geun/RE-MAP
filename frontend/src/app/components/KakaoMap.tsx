@@ -17,6 +17,11 @@ export interface MapPlace {
   longitude: number;
 }
 
+export interface LatLng {
+  lat: number;
+  lng: number;
+}
+
 // tsconfig 가 없는 프로젝트라 import.meta.env 타입이 없어 안전하게 접근한다.
 const KAKAO_APP_KEY: string = (import.meta as any).env?.VITE_KAKAO_MAP_KEY ?? '';
 
@@ -62,12 +67,21 @@ export function KakaoMap({
   height = '360px',
   onPlaceClick,
   className,
+  center,
+  myLocation,
+  onUserMove,
 }: {
   places: MapPlace[];
   height?: string;
   onPlaceClick?: (placeId: number) => void;
   /** 기본 테두리/둥근 모서리 대신 다른 스타일을 쓰고 싶을 때 넘긴다. */
   className?: string;
+  /** 검색 기준 위치. 맛집이 없으면 이곳을 중심으로, 있으면 이곳과 맛집이 모두 보이게 맞춘다. */
+  center?: LatLng | null;
+  /** 내 현재 위치. 파란 점으로 표시한다. */
+  myLocation?: LatLng | null;
+  /** 사용자가 지도를 끌어서 옮겼을 때 새 중심 좌표를 알려준다. (코드로 옮긴 경우는 알리지 않는다) */
+  onUserMove?: (center: LatLng) => void;
 }) {
   const boxClass =
     className ??
@@ -75,6 +89,10 @@ export function KakaoMap({
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<any>(null);
   const markersRef = useRef<any[]>([]);
+  const myLocationOverlayRef = useRef<any>(null);
+  // 지도 생성 시 한 번 등록한 이벤트에서 항상 최신 콜백을 부르기 위해 ref 에 담아 둔다.
+  const onUserMoveRef = useRef(onUserMove);
+  onUserMoveRef.current = onUserMove;
 
   const [sdkReady, setSdkReady] = useState(false);
   const [sdkError, setSdkError] = useState('');
@@ -111,6 +129,12 @@ export function KakaoMap({
         center: new kakao.maps.LatLng(DEFAULT_CENTER.lat, DEFAULT_CENTER.lng),
         level: 7,
       });
+
+      // dragend 는 사용자가 직접 끌었을 때만 발생한다. setBounds 같은 코드 이동과 구분하려고 이 이벤트를 쓴다.
+      kakao.maps.event.addListener(mapRef.current, 'dragend', () => {
+        const c = mapRef.current.getCenter();
+        onUserMoveRef.current?.({ lat: c.getLat(), lng: c.getLng() });
+      });
     }
 
     const map = mapRef.current;
@@ -119,12 +143,19 @@ export function KakaoMap({
     markersRef.current.forEach((marker) => marker.setMap(null));
     markersRef.current = [];
 
+    const base = center ?? DEFAULT_CENTER;
+
     if (places.length === 0) {
-      map.setCenter(new kakao.maps.LatLng(DEFAULT_CENTER.lat, DEFAULT_CENTER.lng));
+      map.setCenter(new kakao.maps.LatLng(base.lat, base.lng));
       return;
     }
 
     const bounds = new kakao.maps.LatLngBounds();
+
+    // 기준 위치가 있으면 기준 위치도 화면 안에 들어오게 한다.
+    if (center) {
+      bounds.extend(new kakao.maps.LatLng(center.lat, center.lng));
+    }
 
     places.forEach((place) => {
       const position = new kakao.maps.LatLng(place.latitude, place.longitude);
@@ -144,7 +175,27 @@ export function KakaoMap({
 
     // 담긴 맛집이 모두 보이도록 범위를 맞춘다.
     map.setBounds(bounds);
-  }, [sdkReady, places, onPlaceClick]);
+  }, [sdkReady, places, onPlaceClick, center]);
+
+  // 내 위치 표시 (파란 점)
+  useEffect(() => {
+    if (!sdkReady || !mapRef.current) return;
+
+    const kakao = (window as any).kakao;
+
+    myLocationOverlayRef.current?.setMap(null);
+    myLocationOverlayRef.current = null;
+
+    if (!myLocation) return;
+
+    myLocationOverlayRef.current = new kakao.maps.CustomOverlay({
+      map: mapRef.current,
+      position: new kakao.maps.LatLng(myLocation.lat, myLocation.lng),
+      content:
+        '<div title="내 위치" style="width:16px;height:16px;border-radius:50%;background:#3b82f6;border:3px solid #fff;box-shadow:0 0 0 6px rgba(59,130,246,.25)"></div>',
+      zIndex: 3,
+    });
+  }, [sdkReady, myLocation]);
 
   if (!KAKAO_APP_KEY) {
     return (

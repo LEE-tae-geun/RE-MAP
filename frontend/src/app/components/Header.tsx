@@ -20,9 +20,9 @@ export const COLOR_MAP: Record<Notification['type'], string> = {
 };
 
 export function Header() {
-  const { isAuthenticated, logout } = useAuth();
+  const { isAuthenticated, logout, user } = useAuth();
   const { theme, toggleTheme } = useTheme();
-  const { notifications, unreadCount, markAllRead, dismiss } = useNotifications();
+  const { notifications, unreadCount, markAllRead, dismiss, markRead } = useNotifications();
   const navigate = useNavigate();
 
   const [notifOpen, setNotifOpen] = useState(false);
@@ -140,7 +140,13 @@ export function Header() {
                       unread.map((n) => (
                         <div
                           key={n.id}
-                          className="relative flex items-start gap-3 px-4 py-3 transition-colors hover:bg-orange-50/60 dark:hover:bg-orange-900/10 bg-orange-50/40 dark:bg-orange-900/5"
+                          // 알림을 누르면 읽음으로 바꾸고 관련 화면(글, 모임, 프로필)으로 이동한다.
+                          onClick={() => {
+                            markRead(n.id);
+                            setNotifOpen(false);
+                            if (n.link) navigate(n.link);
+                          }}
+                          className="relative flex items-start gap-3 px-4 py-3 transition-colors hover:bg-orange-50/60 dark:hover:bg-orange-900/10 bg-orange-50/40 dark:bg-orange-900/5 cursor-pointer"
                         >
                           <span className="absolute left-2 top-1/2 -translate-y-1/2 w-1.5 h-1.5 bg-orange-500 rounded-full" />
                           <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5 ${COLOR_MAP[n.type]}`}>
@@ -152,7 +158,10 @@ export function Header() {
                             <p className="text-[11px] text-orange-400 dark:text-orange-500 mt-1">{n.time}</p>
                           </div>
                           <button
-                            onClick={() => dismiss(n.id)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              dismiss(n.id);
+                            }}
                             className="flex-shrink-0 mt-0.5 text-gray-300 hover:text-gray-500 dark:text-gray-600 dark:hover:text-gray-400 transition-colors"
                             aria-label="알림 삭제"
                           >
@@ -184,8 +193,12 @@ export function Header() {
             {isAuthenticated ? (
               <div className="hidden md:flex items-center gap-3 border-l border-gray-200 dark:border-gray-700 pl-4 ml-2">
                 <Link to="/mypage" className="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-orange-600 dark:hover:text-orange-400 transition-colors">
-                  <div className="w-8 h-8 bg-gradient-to-br from-orange-500 to-amber-600 rounded-full flex items-center justify-center text-white">
-                    <User className="w-4 h-4" />
+                  <div className="w-8 h-8 bg-gradient-to-br from-orange-500 to-amber-600 rounded-full flex items-center justify-center text-white overflow-hidden">
+                    {user?.profileImage ? (
+                      <img src={user.profileImage} alt="내 프로필" className="w-full h-full object-cover" />
+                    ) : (
+                      <User className="w-4 h-4" />
+                    )}
                   </div>
                 </Link>
                 <button onClick={handleLogout} className="flex items-center gap-1 text-sm font-medium text-gray-500 dark:text-gray-400 hover:text-orange-600 dark:hover:text-orange-400 transition-colors">

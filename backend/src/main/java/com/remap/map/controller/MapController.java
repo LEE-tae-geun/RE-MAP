@@ -5,6 +5,8 @@ import com.remap.global.exception.ErrorResponse;
 import com.remap.map.dto.MapCreateRequest;
 import com.remap.map.dto.MapDetailResponse;
 import com.remap.map.dto.MapResponse;
+import com.remap.map.dto.MapRestaurantsAddRequest;
+import com.remap.map.dto.MapRestaurantsAddResponse;
 import com.remap.map.dto.MapUpdateRequest;
 import com.remap.map.dto.MapVisibilityRequest;
 import com.remap.map.service.MapService;
@@ -51,7 +53,9 @@ public class MapController {
 
     @PostMapping
     @SecurityRequirement(name = "bearerAuth")
-    @Operation(summary = "지도 생성", description = "새 맛집 지도를 만든다. 로그인이 필요하다.")
+    @Operation(
+            summary = "지도 생성",
+            description = "새 맛집 지도를 만든다. restaurant_ids 를 주면 만들면서 그 맛집들을 함께 담는다. 로그인이 필요하다.")
     @ApiResponses({
         @ApiResponse(responseCode = "201", description = "생성 성공"),
         @ApiResponse(
@@ -226,6 +230,34 @@ public class MapController {
 
         mapService.addRestaurant(userId, mapId, restaurantId);
         return ResponseEntity.status(HttpStatus.CREATED).build();
+    }
+
+    @PostMapping("/{mapId}/restaurants")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(
+            summary = "지도에 맛집 여러 곳 추가",
+            description = "고른 맛집들을 한 번에 담는다. 이미 담긴 곳은 건너뛴다. 소유자만 가능하다.")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "추가 성공 (added: 새로 담은 수, already_included: 건너뛴 수)"),
+        @ApiResponse(
+                responseCode = "400",
+                description = "목록이 비었거나 100곳 초과",
+                content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+        @ApiResponse(
+                responseCode = "403",
+                description = "다른 사람의 지도",
+                content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+        @ApiResponse(
+                responseCode = "404",
+                description = "존재하지 않는 지도 또는 맛집 (하나라도 없으면 아무것도 담지 않음)",
+                content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    })
+    public ResponseEntity<MapRestaurantsAddResponse> addRestaurantsToMap(
+            @AuthenticationPrincipal Long userId,
+            @PathVariable Long mapId,
+            @Valid @RequestBody MapRestaurantsAddRequest request) {
+
+        return ResponseEntity.ok(mapService.addRestaurants(userId, mapId, request.restaurantIds()));
     }
 
     @DeleteMapping("/{mapId}/restaurants/{restaurantId}")

@@ -65,3 +65,25 @@ export interface MyInfo {
 export function getMyInfo(): Promise<MyInfo> {
   return apiRequest<MyInfo>('/users/me', { auth: true });
 }
+
+/* ----------------------------- 프로필 수정 ----------------------------- */
+
+export interface ProfileUpdateParams {
+  user_name: string;
+  /** POST /api/uploads 로 올린 사진 주소. 빈 문자열이면 사진을 지운다. */
+  profile_image: string;
+}
+
+export function updateProfile(params: ProfileUpdateParams): Promise<MyInfo> {
+  return apiRequest<MyInfo>('/users/me', { method: 'PATCH', body: params, auth: true });
+}
+
+export interface PasswordChangeParams {
+  current_password: string;
+  new_password: string;
+  new_password_confirm: string;
+}
+
+export function changePassword(params: PasswordChangeParams): Promise<void> {
+  return apiRequest<void>('/users/me/password', { method: 'PUT', body: params, auth: true });
+}

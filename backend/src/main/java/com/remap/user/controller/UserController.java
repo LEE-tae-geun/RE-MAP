@@ -3,6 +3,8 @@ package com.remap.user.controller;
 import com.remap.global.exception.ErrorResponse;
 import com.remap.user.dto.LoginRequest;
 import com.remap.user.dto.LoginResponse;
+import com.remap.user.dto.PasswordChangeRequest;
+import com.remap.user.dto.ProfileUpdateRequest;
 import com.remap.user.dto.SignupRequest;
 import com.remap.user.dto.SignupResponse;
 import com.remap.user.dto.UserInfoResponse;
@@ -19,7 +21,9 @@ import java.net.URI;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -86,5 +90,46 @@ public class UserController {
     })
     public ResponseEntity<UserInfoResponse> getMyInfo(@AuthenticationPrincipal Long userId) {
         return ResponseEntity.ok(userService.getMyInfo(userId));
+    }
+
+    @PatchMapping("/me")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(
+            summary = "프로필 수정",
+            description = "이름과 프로필 사진을 바꾼다. 사진은 POST /api/uploads 로 올린 주소만 쓸 수 있고, 비우면 지운다.")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "수정 성공"),
+        @ApiResponse(
+                responseCode = "400",
+                description = "입력값 오류 / 이 서버에 올리지 않은 사진 주소 (USER_004)",
+                content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+        @ApiResponse(
+                responseCode = "401",
+                description = "토큰이 없거나 유효하지 않음",
+                content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    })
+    public ResponseEntity<UserInfoResponse> updateProfile(
+            @AuthenticationPrincipal Long userId, @Valid @RequestBody ProfileUpdateRequest request) {
+        return ResponseEntity.ok(userService.updateProfile(userId, request));
+    }
+
+    @PutMapping("/me/password")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "비밀번호 변경", description = "지금 비밀번호를 확인한 뒤 새 비밀번호로 바꾼다.")
+    @ApiResponses({
+        @ApiResponse(responseCode = "204", description = "변경 성공"),
+        @ApiResponse(
+                responseCode = "400",
+                description = "지금 비밀번호 틀림(USER_005) / 확인 불일치(USER_002) / 같은 비밀번호(USER_006) / 규칙 위반",
+                content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+        @ApiResponse(
+                responseCode = "401",
+                description = "토큰이 없거나 유효하지 않음",
+                content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    })
+    public ResponseEntity<Void> changePassword(
+            @AuthenticationPrincipal Long userId, @Valid @RequestBody PasswordChangeRequest request) {
+        userService.changePassword(userId, request);
+        return ResponseEntity.noContent().build();
     }
 }

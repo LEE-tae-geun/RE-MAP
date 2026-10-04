@@ -201,6 +201,18 @@ export function RestaurantDetailPage() {
                 {restaurant.price_range}
               </InfoRow>
             )}
+
+            {/* 카카오맵에서 확인된 맛집만 링크가 있다. (샘플 데이터는 없음) */}
+            {restaurant.kakao_place_url && (
+              <a
+                href={restaurant.kakao_place_url}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 text-sm font-medium text-orange-600 dark:text-orange-400 hover:underline"
+              >
+                카카오맵에서 보기 ↗
+              </a>
+            )}
           </div>
 
           {/* 위치 */}

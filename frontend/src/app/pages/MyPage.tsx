@@ -1,14 +1,28 @@
 import { SectionHeader } from '../components/SectionHeader';
-import { User, MapPin, MessageCircle, Heart, Bookmark, Settings, Bell, Star, Calendar, Award, TrendingUp } from 'lucide-react';
+import { User, MapPin, MessageCircle, Heart, Bookmark, Settings, Bell, Star, Calendar, Award, TrendingUp, FileText } from 'lucide-react';
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
+import { ProfileEditModal } from '../components/ProfileEditModal';
+import { NotificationSettingsModal } from '../components/NotificationSettingsModal';
+import { getMyBoards, formatBoardDate, BoardSummary } from '../api/board';
 import { useAuth } from '../contexts/AuthContext';
 import { getMyInfo, MyInfo } from '../api/auth';
 import { getMyReviews, Review } from '../api/review';
+import { getMyMeets, formatMeetDate, Meet } from '../api/meet';
+import { getMyPage, describeActivity, MyPageSummary, ActivityType } from '../api/mypage';
+import { getMySavedRestaurants, RestaurantSummary } from '../api/restaurant';
 
 export function MyPage() {
   const [activeTab, setActiveTab] = useState('activity');
-  const { isAuthenticated, initializing } = useAuth();
+  const { isAuthenticated, initializing, refreshUser } = useAuth();
+
+  // 프로필 수정 / 알림 설정 창. 알림 페이지의 '알림 설정'은 /mypage?settings=notifications 로 들어온다.
+  const [searchParams] = useSearchParams();
+  const [showProfileEdit, setShowProfileEdit] = useState(false);
+  const [showNotificationSettings, setShowNotificationSettings] = useState(
+    searchParams.get('settings') === 'notifications',
+  );
+  const [notice, setNotice] = useState('');
 
   // 로그인한 본인 정보를 GET /api/users/me 로 가져온다.
   const [myInfo, setMyInfo] = useState<MyInfo | null>(null);
@@ -77,20 +91,113 @@ export function MyPage() {
     };
   }, [isAuthenticated, initializing]);
 
+  // 내가 주최했거나 참여한 모임
+  const [myMeets, setMyMeets] = useState<Meet[]>([]);
+  const [meetCount, setMeetCount] = useState(0);
+
+  useEffect(() => {
+    if (initializing || !isAuthenticated) return;
+
+    let cancelled = false;
+
+    getMyMeets({ size: 50 })
+      .then((result) => {
+        if (cancelled) return;
+        setMyMeets(result.content);
+        setMeetCount(result.total_elements);
+      })
+      .catch(() => {
+        if (!cancelled) setMyMeets([]);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated, initializing]);
+
+  // 마이페이지 요약 (숫자, 최근 활동). GET /api/mypage
+  const [summary, setSummary] = useState<MyPageSummary | null>(null);
+  // 저장한 맛집 목록
+  const [savedRestaurants, setSavedRestaurants] = useState<RestaurantSummary[]>([]);
+
+  useEffect(() => {
+    if (initializing || !isAuthenticated) return;
+
+    let cancelled = false;
+
+    getMyPage()
+      .then((data) => {
+        if (!cancelled) setSummary(data);
+      })
+      .catch(() => {
+        if (!cancelled) setSummary(null);
+      });
+
+    getMySavedRestaurants({ size: 50 })
+      .then((result) => {
+        if (!cancelled) setSavedRestaurants(result.content);
+      })
+      .catch(() => {
+        if (!cancelled) setSavedRestaurants([]);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated, initializing]);
+
+  // 내가 쓴 블로그 글
+  const [myBoards, setMyBoards] = useState<BoardSummary[]>([]);
+  const [boardsLoading, setBoardsLoading] = useState(true);
+
+  useEffect(() => {
+    if (initializing || !isAuthenticated) return;
+
+    let cancelled = false;
+    setBoardsLoading(true);
+
+    getMyBoards({ size: 50 })
+      .then((result) => {
+        if (!cancelled) setMyBoards(result.content);
+      })
+      .catch(() => {
+        if (!cancelled) setMyBoards([]);
+      })
+      .finally(() => {
+        if (!cancelled) setBoardsLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated, initializing]);
+
   const tabs = [
     { id: 'activity', label: '활동 내역', icon: TrendingUp },
+    { id: 'boards', label: '작성한 글', icon: FileText },
     { id: 'reviews', label: '내 리뷰', icon: Star },
     { id: 'saved', label: '저장한 맛집', icon: Bookmark },
     { id: 'meetups', label: '참여 모임', icon: Calendar }
   ];
 
-  // 리뷰 수는 실제 값이다. 저장수/모임수/팔로워수는 아직 세어주는 API 가 없어 0 으로 둔다.
+  // 모든 숫자는 GET /api/mypage 의 실제 값이다. 요약을 받기 전에는 각 목록 API 의 개수를 쓴다.
   // 목업이던 값: { reviews: 24, savedPlaces: 42, meetups: 8, followers: 156 }
   const userStats = {
-    reviews: reviewCount,
-    savedPlaces: 0,
-    meetups: 0,
-    followers: 0
+    reviews: summary?.stats.review_count ?? reviewCount,
+    savedPlaces: summary?.stats.saved_restaurant_count ?? 0,
+    meetups: summary?.stats.meet_count ?? meetCount,
+    followers: summary?.stats.follower_count ?? 0,
+    followings: summary?.stats.following_count ?? 0
+  };
+
+  // 최근 활동 아이콘
+  const activityIcon: Record<ActivityType, { icon: typeof Star; box: string; color: string }> = {
+    REVIEW: { icon: Star, box: 'bg-orange-100', color: 'text-orange-600' },
+    BOARD: { icon: MessageCircle, box: 'bg-amber-100', color: 'text-amber-600' },
+    COMMENT: { icon: MessageCircle, box: 'bg-amber-100', color: 'text-amber-600' },
+    MEET_HOST: { icon: Calendar, box: 'bg-rose-100', color: 'text-rose-600' },
+    MEET_JOIN: { icon: Calendar, box: 'bg-rose-100', color: 'text-rose-600' },
+    FOLLOW: { icon: Heart, box: 'bg-pink-100', color: 'text-pink-600' }
   };
 
   // ------------------------------------------------------------------
@@ -146,7 +253,14 @@ export function MyPage() {
   // participants: 4
   // }
   // ];
-  const recentMeetups: { title: string; date: string; status: string; participants: number }[] = [];
+  // 만날 시간이 지나지 않았으면 '예정', 지났으면 '완료' 로 표시한다.
+  const recentMeetups = myMeets.map((meet) => ({
+    id: meet.id,
+    title: meet.title,
+    date: formatMeetDate(meet.meeting_at),
+    status: meet.is_past_deadline ? '완료' : '예정',
+    participants: meet.current_participants,
+  }));
 
   const achievements = [
     { name: "맛집 탐험가", description: "50곳 이상 방문", icon: "🗺️", unlocked: false },
@@ -183,6 +297,12 @@ export function MyPage() {
         />
       </div>
 
+      {notice && (
+        <div className="mb-6 rounded-xl bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 px-4 py-3 text-sm text-green-700 dark:text-green-300">
+          {notice}
+        </div>
+      )}
+
       {!infoLoading && infoError && (
         <div className="mb-6 rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 text-sm text-rose-700">
           {infoError}
@@ -193,8 +313,14 @@ export function MyPage() {
         <aside className="lg:col-span-1">
           <div className="bg-white rounded-2xl p-8 shadow-sm border border-gray-100 mb-6">
             <div className="flex flex-col items-center text-center mb-6">
-              <div className="w-24 h-24 bg-gradient-to-br from-orange-500 to-amber-600 rounded-full flex items-center justify-center text-white text-4xl font-bold mb-4">
-                {myInfo ? myInfo.user_name.charAt(0) : '?'}
+              <div className="w-24 h-24 bg-gradient-to-br from-orange-500 to-amber-600 rounded-full flex items-center justify-center text-white text-4xl font-bold mb-4 overflow-hidden">
+                {myInfo?.profile_image ? (
+                  <img src={myInfo.profile_image} alt="프로필 사진" className="w-full h-full object-cover" />
+                ) : myInfo ? (
+                  myInfo.user_name.charAt(0)
+                ) : (
+                  '?'
+                )}
               </div>
               <h2 className="text-2xl font-bold text-gray-900 mb-1">
                 {myInfo ? myInfo.user_name : '불러오는 중...'}
@@ -202,12 +328,25 @@ export function MyPage() {
               {/* 닉네임(핸들) 컬럼이 없어 이메일을 보여준다. */}
               <p className="text-gray-600 mb-4">{myInfo ? myInfo.email : ''}</p>
 
-              <button className="w-full bg-gradient-to-r from-orange-500 to-amber-600 text-white rounded-xl py-3 px-4 font-semibold hover:shadow-lg hover:shadow-orange-500/50 transition-all duration-200 flex items-center justify-center gap-2 mb-3">
+              <button
+                onClick={() => {
+                  setNotice('');
+                  setShowProfileEdit(true);
+                }}
+                disabled={!myInfo}
+                className="w-full bg-gradient-to-r from-orange-500 to-amber-600 text-white rounded-xl py-3 px-4 font-semibold hover:shadow-lg hover:shadow-orange-500/50 transition-all duration-200 flex items-center justify-center gap-2 mb-3 disabled:opacity-60"
+              >
                 <Settings className="w-4 h-4" />
                 프로필 수정
               </button>
 
-              <button className="w-full bg-gray-100 text-gray-700 rounded-xl py-3 px-4 font-semibold hover:bg-gray-200 transition-colors flex items-center justify-center gap-2">
+              <button
+                onClick={() => {
+                  setNotice('');
+                  setShowNotificationSettings(true);
+                }}
+                className="w-full bg-gray-100 text-gray-700 rounded-xl py-3 px-4 font-semibold hover:bg-gray-200 transition-colors flex items-center justify-center gap-2"
+              >
                 <Bell className="w-4 h-4" />
                 알림 설정
               </button>
@@ -222,17 +361,17 @@ export function MyPage() {
                   : ''}
               </p>
 
-              {/* 팔로워/팔로잉을 세어주는 API 가 아직 없어 0 으로 표시한다. */}
-              <div className="flex items-center gap-4 text-sm">
+              {/* 누르면 내 프로필에서 팔로워/팔로잉 목록을 볼 수 있다. */}
+              <Link to={myInfo ? `/users/${myInfo.id}` : '/mypage'} className="flex items-center gap-4 text-sm">
                 <div>
-                  <span className="font-semibold text-gray-900">0</span>
+                  <span className="font-semibold text-gray-900">{userStats.followers}</span>
                   <span className="text-gray-600 ml-1">팔로워</span>
                 </div>
                 <div>
-                  <span className="font-semibold text-gray-900">0</span>
+                  <span className="font-semibold text-gray-900">{userStats.followings}</span>
                   <span className="text-gray-600 ml-1">팔로잉</span>
                 </div>
-              </div>
+              </Link>
             </div>
           </div>
 
@@ -358,7 +497,37 @@ export function MyPage() {
                         </div>
                         </div>
                     -------------------------------------------------------------- */}
-                    <p className="text-sm text-gray-500">아직 활동 내역이 없습니다.</p>
+                    {(!summary || summary.recent_activities.length === 0) && (
+                      <p className="text-sm text-gray-500">아직 활동 내역이 없습니다.</p>
+                    )}
+                    {summary?.recent_activities.map((activity, idx) => {
+                      const { text, link } = describeActivity(activity);
+                      const look = activityIcon[activity.type];
+                      const Icon = look.icon;
+                      return (
+                        <Link
+                          key={`${activity.type}-${activity.target_id}-${idx}`}
+                          to={link}
+                          className="flex items-start gap-3 p-4 bg-gray-50 rounded-xl hover:bg-orange-50 transition-colors"
+                        >
+                          <div className={`w-10 h-10 ${look.box} rounded-full flex items-center justify-center flex-shrink-0`}>
+                            <Icon className={`w-5 h-5 ${look.color}`} />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-sm text-gray-900">
+                              <span className="font-semibold">{activity.title}</span>
+                              {text}
+                            </p>
+                            {activity.summary && (
+                              <p className="text-xs text-gray-600 mt-1 truncate">{activity.summary}</p>
+                            )}
+                            <p className="text-xs text-gray-500 mt-1">
+                              {new Date(activity.created_at).toLocaleDateString('ko-KR')}
+                            </p>
+                          </div>
+                        </Link>
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -415,11 +584,71 @@ export function MyPage() {
                 <div>
                   <div className="flex items-center justify-between mb-4">
                     <h3 className="font-semibold text-gray-900">저장한 맛집</h3>
-                    <button className="text-sm text-orange-600 hover:text-orange-700 font-medium">
+                    <Link to="/my-map" className="text-sm text-orange-600 hover:text-orange-700 font-medium">
                       전체보기 →
-                    </button>
+                    </Link>
                   </div>
-                  <p className="text-gray-600">총 {userStats.savedPlaces}개의 맛집을 저장했습니다.</p>
+                  <p className="text-gray-600 mb-4">총 {userStats.savedPlaces}개의 맛집을 저장했습니다.</p>
+                  <div className="grid sm:grid-cols-2 gap-3">
+                    {savedRestaurants.map((restaurant) => (
+                      <Link
+                        key={restaurant.id}
+                        to={`/restaurants/${restaurant.id}`}
+                        className="border border-gray-100 rounded-xl p-4 hover:shadow-md transition-shadow"
+                      >
+                        <p className="font-semibold text-gray-900 truncate">{restaurant.name}</p>
+                        <p className="text-xs text-gray-500 truncate">
+                          {restaurant.category} · {restaurant.address}
+                        </p>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {activeTab === 'boards' && (
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="font-semibold text-gray-900">작성한 블로그 글</h3>
+                    <Link to="/blog/write" className="text-sm text-orange-600 hover:text-orange-700 font-medium">
+                      글쓰기 →
+                    </Link>
+                  </div>
+                  {boardsLoading && <p className="text-sm text-gray-500">글을 불러오는 중입니다...</p>}
+                  {!boardsLoading && myBoards.length === 0 && (
+                    <p className="text-sm text-gray-500">
+                      아직 작성한 글이 없습니다. <Link to="/blog/write" className="text-orange-600 font-semibold">첫 글 쓰기</Link>
+                    </p>
+                  )}
+                  {myBoards.map((post) => (
+                    <Link
+                      key={post.id}
+                      to={`/blog/${post.id}`}
+                      className="flex gap-4 border border-gray-100 rounded-xl p-4 hover:shadow-md transition-shadow"
+                    >
+                      {post.thumbnail_url ? (
+                        <img src={post.thumbnail_url} alt="" className="w-20 h-20 rounded-lg object-cover flex-shrink-0" />
+                      ) : (
+                        <div className="w-20 h-20 rounded-lg bg-gradient-to-br from-orange-400 to-amber-500 flex items-center justify-center flex-shrink-0">
+                          <span className="text-white text-2xl font-bold">{post.title.charAt(0)}</span>
+                        </div>
+                      )}
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 mb-1">
+                          <span className="bg-orange-50 text-orange-700 px-2 py-0.5 rounded-full text-xs font-semibold">
+                            {post.category_name}
+                          </span>
+                          <span className="text-xs text-gray-500">{formatBoardDate(post.created_at)}</span>
+                        </div>
+                        <h4 className="font-semibold text-gray-900 truncate">{post.title}</h4>
+                        <p className="text-sm text-gray-600 truncate">{post.excerpt}</p>
+                        <p className="flex items-center gap-1 text-xs text-gray-500 mt-1">
+                          <MessageCircle className="w-3.5 h-3.5" />
+                          댓글 {post.comment_count}
+                        </p>
+                      </div>
+                    </Link>
+                  ))}
                 </div>
               )}
 
@@ -428,11 +657,12 @@ export function MyPage() {
                   <h3 className="font-semibold text-gray-900 mb-4">참여한 모임</h3>
                   {recentMeetups.length === 0 && (
                     <p className="text-sm text-gray-500">
-                      아직 참여한 모임이 없습니다. (모임 기능은 아직 구현 전입니다)
+                      아직 참여한 모임이 없습니다. <Link to="/meetups" className="text-orange-600 font-semibold">밥친구 찾아보기</Link>
                     </p>
                   )}
-                  {recentMeetups.map((meetup, idx) => (
-                    <div key={idx} className="border border-gray-100 rounded-xl p-4 hover:shadow-md transition-shadow">
+                  {recentMeetups.map((meetup) => (
+                    <Link to={`/meetups/${meetup.id}`} key={meetup.id} className="block">
+                    <div className="border border-gray-100 rounded-xl p-4 hover:shadow-md transition-shadow">
                       <div className="flex items-start justify-between">
                         <div className="flex-1">
                           <h4 className="font-semibold text-gray-900 mb-2">{meetup.title}</h4>
@@ -456,6 +686,7 @@ export function MyPage() {
                         </span>
                       </div>
                     </div>
+                    </Link>
                   ))}
                 </div>
               )}
@@ -463,6 +694,30 @@ export function MyPage() {
           </div>
         </div>
       </div>
+
+      {showProfileEdit && myInfo && (
+        <ProfileEditModal
+          info={myInfo}
+          onClose={() => setShowProfileEdit(false)}
+          onSaved={(updated, message) => {
+            setMyInfo(updated);
+            setShowProfileEdit(false);
+            setNotice(message);
+            // 헤더의 프로필 사진/이름도 바로 바뀌도록
+            refreshUser().catch(() => undefined);
+          }}
+        />
+      )}
+
+      {showNotificationSettings && (
+        <NotificationSettingsModal
+          onClose={() => setShowNotificationSettings(false)}
+          onSaved={(message) => {
+            setShowNotificationSettings(false);
+            setNotice(message);
+          }}
+        />
+      )}
     </main>
   );
 }

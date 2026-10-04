@@ -6,6 +6,7 @@ import com.remap.global.exception.ErrorCode;
 import com.remap.map.dto.MapCreateRequest;
 import com.remap.map.dto.MapDetailResponse;
 import com.remap.map.dto.MapResponse;
+import com.remap.map.dto.MapRestaurantsAddResponse;
 import com.remap.map.dto.MapUpdateRequest;
 import com.remap.map.entity.MapRestaurant;
 import com.remap.map.entity.MapRestaurantId;
@@ -19,8 +20,11 @@ import com.remap.restaurant.repository.RestaurantRepository;
 import com.remap.user.entity.User;
 import com.remap.user.repository.UserRepository;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -76,9 +80,13 @@ public class MapService {
                         .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
 
         RestaurantMap map =
-                RestaurantMap.create(owner, request.title(), request.isPublicOrDefault());
+                restaurantMapRepository.save(
+                        RestaurantMap.create(owner, request.title(), request.isPublicOrDefault()));
 
-        return MapResponse.of(restaurantMapRepository.save(map), 0);
+        // 만들면서 고른 맛집을 같은 트랜잭션에서 담는다. 없는 맛집이 하나라도 있으면 지도 생성까지 함께 취소된다.
+        AddResult result = addAllInternal(map.getId(), userId, request.restaurantIdsOrEmpty());
+
+        return MapResponse.of(map, result.added());
     }
 
     /* ========================= 2. 내 지도 조회 ========================= */
@@ -182,6 +190,27 @@ public class MapService {
         mapRestaurantRepository.save(MapRestaurant.create(restaurantId, mapId, userId));
     }
 
+    /* ================== 6-1. 지도에 맛집 여러 곳 추가 ================== */
+
+    /**
+     * 고른 맛집 여러 곳을 한 번에 담는다.
+     *
+     * <p>이미 담긴 곳은 에러 없이 건너뛰고 수만 알려준다. 존재하지 않는 맛집이 섞여 있으면 하나도 담지 않고 404 로 알린다.
+     */
+    @Transactional
+    public MapRestaurantsAddResponse addRestaurants(Long userId, Long mapId, List<Long> restaurantIds) {
+
+        RestaurantMap map = findMapOrThrow(mapId);
+        validateOwner(map, userId);
+
+        AddResult result = addAllInternal(mapId, userId, restaurantIds);
+
+        return new MapRestaurantsAddResponse(
+                MapResponse.of(map, mapRestaurantRepository.countByMapId(mapId)),
+                result.added(),
+                result.alreadyIncluded());
+    }
+
     /* ==================== 7. 지도에서 맛집 삭제 ==================== */
 
     @Transactional
@@ -269,6 +298,37 @@ public class MapService {
     }
 
     /* ============================== 내부 ============================== */
+
+    private record AddResult(int added, int alreadyIncluded) {}
+
+    /**
+     * 지도에 맛집 여러 곳을 담는다. 소유자 확인은 호출하는 쪽에서 끝낸 뒤 부른다.
+     *
+     * <p>쿼리 수는 맛집 존재 확인 1번, 이미 담긴 목록 1번에 새로 담는 수만큼의 저장이다. 요청당 최대 100곳으로 제한된다.
+     */
+    private AddResult addAllInternal(Long mapId, Long userId, List<Long> restaurantIds) {
+
+        Set<Long> ids = new LinkedHashSet<>(restaurantIds);
+        if (ids.isEmpty()) {
+            return new AddResult(0, 0);
+        }
+
+        if (restaurantRepository.findAllById(ids).size() != ids.size()) {
+            throw new BusinessException(ErrorCode.RESTAURANT_NOT_FOUND);
+        }
+
+        Set<Long> already = new HashSet<>(mapRestaurantRepository.findRestaurantIdsByMapId(mapId));
+
+        List<MapRestaurant> toAdd =
+                ids.stream()
+                        .filter(id -> !already.contains(id))
+                        .map(id -> MapRestaurant.create(id, mapId, userId))
+                        .toList();
+
+        mapRestaurantRepository.saveAll(toAdd);
+
+        return new AddResult(toAdd.size(), ids.size() - toAdd.size());
+    }
 
     /** 지도 여러 개의 맛집 수를 한 번의 쿼리로 세어 map 으로 돌려준다. */
     private Map<Long, Long> countRestaurantsOf(List<RestaurantMap> maps) {
