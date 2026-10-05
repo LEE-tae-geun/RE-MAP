@@ -14,10 +14,19 @@ public record FollowUserResponse(
         @Schema(description = "보는 사람이 이 사람을 팔로우 중인지. 로그인하지 않았으면 false")
                 @JsonProperty("is_following")
                 boolean isFollowing,
-        @Schema(description = "팔로우한 시간") @JsonProperty("followed_at") LocalDateTime followedAt) {
+        @Schema(description = "팔로우한 시간") @JsonProperty("followed_at") LocalDateTime followedAt,
+        @Schema(description = "이 사람이 보는 사람을 팔로우 중인지. is_following 과 둘 다 true 면 맞팔로우")
+                @JsonProperty("follows_me")
+                boolean followsMe) {
 
-    public static FollowUserResponse of(User user, boolean isFollowing, LocalDateTime followedAt) {
+    public static FollowUserResponse of(
+            User user, boolean isFollowing, boolean followsMe, LocalDateTime followedAt) {
         return new FollowUserResponse(
-                user.getId(), user.getUserName(), user.getProfileImage(), isFollowing, followedAt);
+                user.getId(),
+                user.getUserName(),
+                user.getProfileImage(),
+                isFollowing,
+                followedAt,
+                followsMe);
     }
 }

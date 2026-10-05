@@ -7,6 +7,7 @@ import { ApiError } from '../api/client';
 import {
   getBoards,
   getMyBoards,
+  getFollowingBoards,
   formatBoardDate,
   BoardSummary,
   BoardCategoryCode,
@@ -32,7 +33,7 @@ import {
 
 const PAGE_SIZE = 10;
 
-type Scope = '전체 글' | '내가 쓴 글';
+type Scope = '전체 글' | '팔로잉' | '내가 쓴 글';
 
 export function BlogPage() {
   const navigate = useNavigate();
@@ -46,7 +47,7 @@ export function BlogPage() {
   const [category, setCategory] = useState<BoardCategoryCode | 'ALL'>(initialCategory);
   // '전체 글 / 내가 쓴 글' 은 카테고리와 함께 걸 수 있다.
   const [scope, setScope] = useState<Scope>('전체 글');
-  const scopes: Scope[] = ['전체 글', '내가 쓴 글'];
+  const scopes: Scope[] = ['전체 글', '팔로잉', '내가 쓴 글'];
 
   const [searchQuery, setSearchQuery] = useState('');
   // 입력할 때마다 요청하지 않도록 잠깐 멈췄을 때만 검색어로 반영한다.
@@ -164,7 +165,8 @@ export function BlogPage() {
   useEffect(() => {
     if (initializing) return;
 
-    if (scope === '내가 쓴 글' && !isAuthenticated) {
+    // 팔로잉 글, 내가 쓴 글은 로그인이 필요하다.
+    if (scope !== '전체 글' && !isAuthenticated) {
       setPosts([]);
       setTotalPages(0);
       setLoading(false);
@@ -179,7 +181,9 @@ export function BlogPage() {
     const request =
       scope === '내가 쓴 글'
         ? getMyBoards({ category: categoryParam, page, size: PAGE_SIZE })
-        : getBoards({ keyword, category: categoryParam, page, size: PAGE_SIZE });
+        : scope === '팔로잉'
+          ? getFollowingBoards({ keyword, category: categoryParam, page, size: PAGE_SIZE })
+          : getBoards({ keyword, category: categoryParam, page, size: PAGE_SIZE });
 
     request
       .then((result) => {
@@ -315,9 +319,13 @@ export function BlogPage() {
             <div className="rounded-2xl bg-rose-50 dark:bg-rose-900/30 border border-rose-200 dark:border-rose-800 p-6 text-center text-rose-700 dark:text-rose-300">
               {loadError}
             </div>
-          ) : scope === '내가 쓴 글' && !isAuthenticated ? (
+          ) : scope !== '전체 글' && !isAuthenticated ? (
             <div className="bg-white dark:bg-gray-800 rounded-2xl p-12 text-center border border-gray-100 dark:border-gray-700">
-              <p className="text-gray-500 dark:text-gray-400 mb-4">로그인하면 내가 쓴 글을 볼 수 있습니다.</p>
+              <p className="text-gray-500 dark:text-gray-400 mb-4">
+                {scope === '팔로잉'
+                  ? '로그인하면 팔로우한 사람들의 글을 모아 볼 수 있습니다.'
+                  : '로그인하면 내가 쓴 글을 볼 수 있습니다.'}
+              </p>
               <button
                 onClick={() => navigate('/login')}
                 className="bg-gradient-to-r from-orange-500 to-amber-600 text-white rounded-xl py-2 px-6 font-semibold"
@@ -331,7 +339,9 @@ export function BlogPage() {
               <p className="text-gray-500 dark:text-gray-400">
                 {keyword || category !== 'ALL'
                   ? '조건에 맞는 글이 없습니다.'
-                  : '아직 게시글이 없습니다. 첫 글을 써보세요!'}
+                  : scope === '팔로잉'
+                    ? '팔로우한 사람들의 글이 아직 없습니다. 글 작성자 이름 옆의 팔로우 버튼으로 관심 있는 사람을 팔로우해보세요.'
+                    : '아직 게시글이 없습니다. 첫 글을 써보세요!'}
               </p>
             </div>
           ) : (
@@ -385,12 +395,22 @@ export function BlogPage() {
                       </p>
 
                       <div className="mt-auto pt-4 border-t border-gray-100 dark:border-gray-700 flex items-center justify-between">
-                        <div className="flex items-center gap-3">
+                        {/* 작성자를 누르면 글이 아니라 작성자 프로필로 간다. */}
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigate(`/users/${post.user_id}`);
+                          }}
+                          className="flex items-center gap-3 group/author"
+                        >
                           <div className="w-9 h-9 bg-gradient-to-br from-orange-500 to-amber-600 rounded-full flex items-center justify-center text-white text-sm font-semibold">
                             {post.user_name[0]}
                           </div>
-                          <span className="text-sm font-medium text-gray-900 dark:text-white">{post.user_name}</span>
-                        </div>
+                          <span className="text-sm font-medium text-gray-900 dark:text-white group-hover/author:text-orange-600">
+                            {post.user_name}
+                          </span>
+                        </button>
 
                         {/* 조회수/좋아요는 DB 에 없어 댓글 수만 보여준다. */}
                         <div className="flex items-center gap-4 text-sm text-gray-500 dark:text-gray-400">

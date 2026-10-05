@@ -115,7 +115,8 @@ public class SecurityConfig {
                                         // 내 지도 관련 경로는 로그인이 필요하다.
                                         // 아래 공개 지도 규칙(/api/maps/*)보다 먼저 확인해야
                                         // /api/maps/me 가 공개로 빠지지 않는다.
-                                        .requestMatchers("/api/maps/me", "/api/maps/me/**")
+                                        .requestMatchers(
+                                                "/api/maps/me", "/api/maps/me/**", "/api/maps/following")
                                         .authenticated()
                                         // 지도 상세는 공개 지도라면 누구나 볼 수 있다.
                                         // 비공개 여부는 서비스 계층에서 다시 확인한다.
@@ -133,7 +134,7 @@ public class SecurityConfig {
                                                 "/api/meets/*/capacity")
                                         .permitAll()
                                         // 내가 쓴 글은 로그인이 필요하다. 아래 공개 규칙보다 먼저 둔다.
-                                        .requestMatchers("/api/boards/me")
+                                        .requestMatchers("/api/boards/me", "/api/boards/following")
                                         .authenticated()
                                         // 게시글 목록/상세와 댓글 목록은 누구나 볼 수 있다.
                                         // 작성, 수정, 삭제는 아래 /api/** 규칙에 걸려 로그인이 필요하다.

@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router';
 import { MapPin, Globe, Lock, User, ArrowLeft, Bookmark } from 'lucide-react';
 import { KakaoMap } from '../components/KakaoMap';
+import { FollowButton } from '../components/FollowButton';
 import { useAuth } from '../contexts/AuthContext';
 import { useSavedRestaurants } from '../hooks/useSavedRestaurants';
 import { ApiError } from '../api/client';
@@ -159,6 +160,7 @@ export function MapViewPage() {
             <Link to={`/users/${detail.map.owner_id}`} className="hover:text-orange-600">
               {detail.map.owner_name}
             </Link>
+            <FollowButton userId={detail.map.owner_id} className="ml-1" />
             <span className="mx-1">·</span>
             <span>맛집 {detail.restaurants.length}곳</span>
           </div>

@@ -44,7 +44,8 @@ export function getMyMaps(): Promise<MapSummary[]> {
  * 비공개 지도는 서버에서 조회 대상에서 제외되므로 목록에 섞이지 않는다.
  */
 export function getPublicMaps(
-  params: { page?: number; size?: number } = {},
+  /** ownerId 를 주면 그 회원의 공개 지도만 (다른 사람 프로필 화면) */
+  params: { ownerId?: number; page?: number; size?: number } = {},
 ): Promise<PageResult<MapSummary>> {
   const search = new URLSearchParams();
   Object.entries(params).forEach(([key, value]) => {
@@ -52,6 +53,18 @@ export function getPublicMaps(
   });
   const query = search.toString();
   return apiRequest<PageResult<MapSummary>>(`/maps/public${query ? `?${query}` : ''}`);
+}
+
+/** 내가 팔로우하는 사람들의 공개 지도. 로그인이 필요하다. */
+export function getFollowingMaps(
+  params: { page?: number; size?: number } = {},
+): Promise<PageResult<MapSummary>> {
+  const search = new URLSearchParams();
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== null) search.append(key, String(value));
+  });
+  const query = search.toString();
+  return apiRequest<PageResult<MapSummary>>(`/maps/following${query ? `?${query}` : ''}`, { auth: true });
 }
 
 /** 지도 상세. 공개 지도는 로그인 없이도 볼 수 있다. */

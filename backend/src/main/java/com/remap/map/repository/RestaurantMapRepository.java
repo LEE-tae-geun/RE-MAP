@@ -31,6 +31,28 @@ public interface RestaurantMapRepository extends JpaRepository<RestaurantMap, Lo
             countQuery = "SELECT COUNT(m) FROM RestaurantMap m WHERE m.isPublic = true")
     Page<RestaurantMap> findPublicMaps(Pageable pageable);
 
+    /** 한 회원의 공개 지도. 다른 사람 프로필의 '지도' 탭에 쓴다. 비공개 지도는 빠진다. */
+    @Query(
+            value =
+                    "SELECT m FROM RestaurantMap m JOIN FETCH m.owner"
+                            + " WHERE m.isPublic = true AND m.owner.id = :ownerId ORDER BY m.id DESC",
+            countQuery =
+                    "SELECT COUNT(m) FROM RestaurantMap m WHERE m.isPublic = true AND m.owner.id = :ownerId")
+    Page<RestaurantMap> findPublicMapsByOwner(@Param("ownerId") Long ownerId, Pageable pageable);
+
+    /** 내가 팔로우하는 사람들의 공개 지도. 비공개 지도는 팔로우해도 보이지 않는다. */
+    @Query(
+            value =
+                    "SELECT m FROM RestaurantMap m JOIN FETCH m.owner"
+                            + " WHERE m.isPublic = true"
+                            + " AND m.owner.id IN (SELECT f.following.id FROM Follow f WHERE f.follower.id = :viewerId)"
+                            + " ORDER BY m.id DESC",
+            countQuery =
+                    "SELECT COUNT(m) FROM RestaurantMap m"
+                            + " WHERE m.isPublic = true"
+                            + " AND m.owner.id IN (SELECT f.following.id FROM Follow f WHERE f.follower.id = :viewerId)")
+    Page<RestaurantMap> findPublicMapsOfFollowings(@Param("viewerId") Long viewerId, Pageable pageable);
+
     /** 저장 버튼이 쓰는 기본 지도. 가장 먼저 만든 지도를 쓴다. */
     @Query("SELECT m FROM RestaurantMap m WHERE m.owner.id = :userId ORDER BY m.id ASC LIMIT 1")
     Optional<RestaurantMap> findFirstByOwnerId(@Param("userId") Long userId);

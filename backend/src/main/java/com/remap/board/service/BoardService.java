@@ -71,10 +71,38 @@ public class BoardService {
      */
     public PageResponse<BoardSummaryResponse> getBoards(
             String keyword, String category, int page, int size) {
+        return getBoards(keyword, category, null, page, size);
+    }
+
+    /**
+     * 게시글 목록. userId 를 주면 그 회원이 쓴 글만 본다. (다른 사람 프로필의 '글' 탭)
+     *
+     * <p>없는 회원이면 404 로 알려준다. 빈 목록으로 돌려주면 탈퇴한 회원인지 글이 없는 회원인지 알 수 없다.
+     */
+    public PageResponse<BoardSummaryResponse> getBoards(
+            String keyword, String category, Long userId, int page, int size) {
+
+        if (userId != null && !userRepository.existsById(userId)) {
+            throw new BusinessException(ErrorCode.USER_NOT_FOUND);
+        }
 
         Page<Board> boards =
                 boardRepository.search(
-                        toLikePattern(keyword), categoryOrNull(category), PageRequest.of(page, size));
+                        toLikePattern(keyword),
+                        categoryOrNull(category),
+                        userId,
+                        PageRequest.of(page, size));
+
+        return toSummaryPage(boards);
+    }
+
+    /** 내가 팔로우하는 사람들의 글. 검색어와 카테고리는 전체 목록과 같은 방식으로 거른다. */
+    public PageResponse<BoardSummaryResponse> getFollowingBoards(
+            Long userId, String keyword, String category, int page, int size) {
+
+        Page<Board> boards =
+                boardRepository.searchFollowing(
+                        userId, toLikePattern(keyword), categoryOrNull(category), PageRequest.of(page, size));
 
         return toSummaryPage(boards);
     }

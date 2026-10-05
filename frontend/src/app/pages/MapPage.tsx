@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { Search, Filter, List, X, Star, MapPin, Navigation, Check, Bookmark, Plus } from 'lucide-react';
 import { Header } from '../components/Header';
 import imgRectangle62 from "figma:asset/ffea420a7cf56fdb9c650d524a889249086affbf.png";
@@ -151,9 +151,28 @@ export function MapPage() {
   }, []);
 
   // 처음 들어오면 한 번 현재 위치를 시도한다. 실패하면 전국 목록을 그대로 쓴다.
+  // 상단 검색창에서 검색어(?q=)를 갖고 들어온 경우에는 내 주변이 아니라 전국에서 찾아야 하므로 건너뛴다.
+  const [startedWithQuery] = useState(() => Boolean(searchParams.get('q')));
   useEffect(() => {
+    if (startedWithQuery) return;
     locateMe(true);
-  }, [locateMe]);
+  }, [locateMe, startedWithQuery]);
+
+  // 상단 검색창은 이미 맛집지도에 있을 때도 /map?q= 로 이동시킨다.
+  // 같은 검색어를 다시 검색해도 반영되도록 location.key(이동할 때마다 바뀜)를 기준으로 맞춘다.
+  const location = useLocation();
+  const urlQuery = searchParams.get('q') ?? '';
+  useEffect(() => {
+    if (!urlQuery) return;
+    setSearchQuery(urlQuery);
+    setMode('region');
+    setProvince('');
+    setCity('');
+    setSearchCenter(null);
+    setMovedCenter(null);
+    setSelectedRestaurant(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.key]);
 
   /** 시/도를 바꾸면 시/군/구는 '전체'로 돌아간다. */
   const selectProvince = (key: string) => {
@@ -206,7 +225,21 @@ export function MapPage() {
               province: province || undefined,
               city: city || undefined,
               size: 100,
-            }).then((result) => result.content.map((item) => toMapRestaurant(item)));
+            }).then(async (result) => {
+              let content = result.content;
+              // 상호명으로 하나도 못 찾으면 지역(주소)으로 다시 찾는다. 예: "천안", "신부동"
+              if (content.length === 0 && name) {
+                content = (
+                  await searchRestaurants({
+                    region: name,
+                    province: province || undefined,
+                    city: city || undefined,
+                    size: 100,
+                  })
+                ).content;
+              }
+              return content.map((item) => toMapRestaurant(item));
+            });
 
       request
         .then((items) => {

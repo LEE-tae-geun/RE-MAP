@@ -4,6 +4,7 @@ import { ArrowLeft, Calendar, Clock, MapPin, Users, Crown, Pencil, Trash2, Lock,
 import { useAuth } from '../contexts/AuthContext';
 import { MeetFormModal } from '../components/MeetFormModal';
 import { MeetChat } from '../components/MeetChat';
+import { FollowButton } from '../components/FollowButton';
 import { ApiError } from '../api/client';
 import {
   getMeetDetail,
@@ -309,10 +310,12 @@ export function MeetDetailPage() {
 
       <ul className="grid sm:grid-cols-2 gap-3">
         {participants.map((p) => (
-          <li key={p.user_id}>
+          <li key={p.user_id} className="relative">
             <Link
               to={`/users/${p.user_id}`}
-              className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 p-4 flex items-center gap-3 hover:border-orange-200 transition-colors"
+              className={`bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 p-4 flex items-center gap-3 hover:border-orange-200 transition-colors ${
+                p.is_host ? 'pr-32' : ''
+              }`}
             >
             <div className="w-10 h-10 rounded-full bg-gradient-to-br from-orange-500 to-amber-600 text-white flex items-center justify-center font-semibold">
               {p.user_name.charAt(0)}
@@ -330,6 +333,10 @@ export function MeetDetailPage() {
               </p>
             </div>
             </Link>
+            {/* 주최자는 프로필에 들어가지 않고 바로 팔로우할 수 있다. (링크 밖에 둔다) */}
+            {p.is_host && (
+              <FollowButton userId={p.user_id} className="absolute right-4 top-1/2 -translate-y-1/2" />
+            )}
           </li>
         ))}
       </ul>

@@ -3,6 +3,7 @@ import { useParams, useNavigate, Link } from 'react-router';
 import { ArrowLeft, Calendar, MessageCircle, Pencil, Trash2, FileText } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { BoardBlocksView } from '../components/BoardBlocksView';
+import { FollowButton } from '../components/FollowButton';
 import { ApiError } from '../api/client';
 import {
   getBoard,
@@ -200,6 +201,7 @@ export function BoardDetailPage() {
           <Link to={`/users/${board.user_id}`} className="text-sm font-medium text-gray-900 dark:text-white hover:text-orange-600">
             {board.user_name}
           </Link>
+          <FollowButton userId={board.user_id} />
           <span className="flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
             <Calendar className="w-3.5 h-3.5" />
             {formatBoardDateTime(board.created_at)}

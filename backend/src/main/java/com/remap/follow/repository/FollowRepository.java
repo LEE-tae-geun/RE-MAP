@@ -63,4 +63,15 @@ public interface FollowRepository extends JpaRepository<Follow, Long> {
                     + " WHERE f.follower.id = :viewerId AND f.following.id IN :userIds")
     List<Long> findFollowingIdsAmong(
             @Param("viewerId") Long viewerId, @Param("userIds") List<Long> userIds);
+
+    /**
+     * 목록에 나온 사람들 중 보는 사람을 팔로우하고 있는 사람. (맞팔로우 표시용)
+     *
+     * <p>findFollowingIdsAmong 의 반대 방향이다. 역시 한 번의 쿼리로 가져온다.
+     */
+    @Query(
+            "SELECT f.follower.id FROM Follow f"
+                    + " WHERE f.following.id = :viewerId AND f.follower.id IN :userIds")
+    List<Long> findFollowerIdsAmong(
+            @Param("viewerId") Long viewerId, @Param("userIds") List<Long> userIds);
 }

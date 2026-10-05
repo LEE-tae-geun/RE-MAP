@@ -58,10 +58,20 @@ jwt:
   # Access Token 만료 시간(분)
   access-token-expiration-minutes: ${JWT_EXPIRATION_MINUTES:60}
 
-# AI 맞춤 맛집 추천 (Anthropic Claude)
+# AI 맞춤 맛집 추천
+# provider: gemini(기본) 또는 anthropic. 고른 쪽의 키만 있으면 된다.
 # API 키는 환경변수로만 넣는다. 비워 두면 AI 없이 규칙 기반으로 추천한다.
-#   setx ANTHROPIC_API_KEY "발급받은_키"
+#   setx GEMINI_API_KEY "발급받은_키"        (Google AI Studio 에서 발급)
+#   setx ANTHROPIC_API_KEY "발급받은_키"     (AI_PROVIDER=anthropic 일 때)
 ai:
+  provider: ${AI_PROVIDER:gemini}
+  gemini:
+    api-key: ${GEMINI_API_KEY:}
+    # 모델 이름은 Google 이 자주 바꾸므로 최신 Flash 를 가리키는 별칭을 기본으로 쓴다.
+    model: ${GEMINI_MODEL:gemini-flash-latest}
+    base-url: ${GEMINI_BASE_URL:https://generativelanguage.googleapis.com/v1beta/openai}
+    reasoning-effort: ${GEMINI_REASONING_EFFORT:low}
+    timeout-seconds: 20
   anthropic:
     api-key: ${ANTHROPIC_API_KEY:}
     model: ${ANTHROPIC_MODEL:claude-sonnet-5}

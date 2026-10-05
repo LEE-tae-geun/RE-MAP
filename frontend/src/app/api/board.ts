@@ -108,11 +108,27 @@ function toQueryString(params: Record<string, unknown>): string {
   return query ? `?${query}` : '';
 }
 
-/** 게시글 목록. keyword 는 제목, 내용, 작성자 이름에서 찾는다. category 를 주면 그 카테고리만 */
+/**
+ * 게시글 목록. keyword 는 제목, 내용, 작성자 이름에서 찾는다. category 를 주면 그 카테고리만
+ * userId 를 주면 그 회원이 쓴 글만 (다른 사람 프로필 화면)
+ */
 export function getBoards(
-  params: { keyword?: string; category?: BoardCategoryCode; page?: number; size?: number } = {},
+  params: {
+    keyword?: string;
+    category?: BoardCategoryCode;
+    userId?: number;
+    page?: number;
+    size?: number;
+  } = {},
 ): Promise<PageResult<BoardSummary>> {
   return apiRequest<PageResult<BoardSummary>>(`/boards${toQueryString(params)}`);
+}
+
+/** 내가 팔로우하는 사람들의 글. 로그인이 필요하다. 검색어/카테고리는 전체 목록과 같다. */
+export function getFollowingBoards(
+  params: { keyword?: string; category?: BoardCategoryCode; page?: number; size?: number } = {},
+): Promise<PageResult<BoardSummary>> {
+  return apiRequest<PageResult<BoardSummary>>(`/boards/following${toQueryString(params)}`, { auth: true });
 }
 
 /** 내가 쓴 글. */

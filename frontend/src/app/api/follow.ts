@@ -18,6 +18,8 @@ export interface FollowStats {
   is_following: boolean;
   /** 보는 사람 본인인지 */
   is_me: boolean;
+  /** 이 회원이 보는 사람을 팔로우 중인지. is_following 과 둘 다 true 면 맞팔로우 */
+  follows_me: boolean;
 }
 
 export interface FollowUser {
@@ -27,6 +29,8 @@ export interface FollowUser {
   /** 보는 사람이 이 사람을 팔로우 중인지 */
   is_following: boolean;
   followed_at: string;
+  /** 이 사람이 보는 사람을 팔로우 중인지. is_following 과 둘 다 true 면 맞팔로우 */
+  follows_me: boolean;
 }
 
 export function getFollowStats(userId: number): Promise<FollowStats> {

@@ -13,4 +13,7 @@ public record FollowStatsResponse(
         @Schema(description = "팔로잉 수", example = "1") @JsonProperty("following_count") long followingCount,
         @Schema(description = "보는 사람이 이 회원을 팔로우 중인지") @JsonProperty("is_following")
                 boolean isFollowing,
-        @Schema(description = "보는 사람 본인인지") @JsonProperty("is_me") boolean isMe) {}
+        @Schema(description = "보는 사람 본인인지") @JsonProperty("is_me") boolean isMe,
+        @Schema(description = "이 회원이 보는 사람을 팔로우 중인지. is_following 과 둘 다 true 면 맞팔로우")
+                @JsonProperty("follows_me")
+                boolean followsMe) {}

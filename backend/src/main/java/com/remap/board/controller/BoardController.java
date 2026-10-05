@@ -59,6 +59,9 @@ public class BoardController {
                             example = "RECIPE")
                     @RequestParam(required = false)
                     String category,
+            @Parameter(description = "작성자 회원 번호. 주면 그 회원이 쓴 글만 (프로필 화면용)", example = "2")
+                    @RequestParam(required = false)
+                    Long userId,
             @Parameter(description = "페이지 번호 (0부터)", example = "0")
                     @RequestParam(defaultValue = "0")
                     int page,
@@ -67,7 +70,34 @@ public class BoardController {
                     int size) {
 
         return ResponseEntity.ok(
-                boardService.getBoards(keyword, category, safePage(page), safeSize(size)));
+                boardService.getBoards(keyword, category, userId, safePage(page), safeSize(size)));
+    }
+
+    @GetMapping("/following")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(
+            summary = "팔로잉 글",
+            description = "로그인한 회원이 팔로우하는 사람들의 게시글을 최신순으로 조회한다. keyword, category 는 전체 목록과 같다.")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "조회 성공"),
+        @ApiResponse(
+                responseCode = "401",
+                description = "토큰이 없거나 유효하지 않음",
+                content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    })
+    public ResponseEntity<PageResponse<BoardSummaryResponse>> getFollowingBoards(
+            @AuthenticationPrincipal Long userId,
+            @Parameter(description = "검색어", example = "삼계탕") @RequestParam(required = false)
+                    String keyword,
+            @Parameter(description = "카테고리. 생략하거나 ALL 이면 전체", example = "RECIPE")
+                    @RequestParam(required = false)
+                    String category,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+
+        return ResponseEntity.ok(
+                boardService.getFollowingBoards(
+                        userId, keyword, category, safePage(page), safeSize(size)));
     }
 
     @GetMapping("/me")

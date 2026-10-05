@@ -141,6 +141,8 @@ public class FollowService {
         boolean isMe = user.getId().equals(viewerUserId);
         boolean isFollowing =
                 viewerUserId != null && !isMe && followRepository.existsPair(viewerUserId, user.getId());
+        boolean followsMe =
+                viewerUserId != null && !isMe && followRepository.existsPair(user.getId(), viewerUserId);
 
         return new FollowStatsResponse(
                 user.getId(),
@@ -149,11 +151,12 @@ public class FollowService {
                 followRepository.countFollowers(user.getId()),
                 followRepository.countFollowings(user.getId()),
                 isFollowing,
-                isMe);
+                isMe,
+                followsMe);
     }
 
     /**
-     * 목록의 각 사람에 대해 '보는 사람이 팔로우 중인지'를 한 번의 쿼리로 채운다.
+     * 목록의 각 사람에 대해 '보는 사람이 팔로우 중인지', '보는 사람을 팔로우 중인지'를 각각 한 번의 쿼리로 채운다.
      *
      * @param pick 팔로워 목록이면 follower, 팔로잉 목록이면 following 을 고른다.
      */
@@ -167,12 +170,20 @@ public class FollowService {
                         ? Set.of()
                         : new HashSet<>(followRepository.findFollowingIdsAmong(viewerUserId, userIds));
 
+        Set<Long> followingViewer =
+                viewerUserId == null || userIds.isEmpty()
+                        ? Set.of()
+                        : new HashSet<>(followRepository.findFollowerIdsAmong(viewerUserId, userIds));
+
         return PageResponse.from(
                 follows.map(
                         f -> {
                             User user = pick.apply(f);
                             return FollowUserResponse.of(
-                                    user, followedByViewer.contains(user.getId()), f.getCreatedAt());
+                                    user,
+                                    followedByViewer.contains(user.getId()),
+                                    followingViewer.contains(user.getId()),
+                                    f.getCreatedAt());
                         }));
     }
 

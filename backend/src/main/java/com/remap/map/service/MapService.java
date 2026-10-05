@@ -109,9 +109,37 @@ public class MapService {
      * 자체가 공개 지도로 한정된다.
      */
     public PageResponse<MapResponse> getPublicMaps(int page, int size) {
+        return getPublicMaps(null, page, size);
+    }
+
+    /**
+     * 공개 지도 목록. ownerId 를 주면 그 회원의 공개 지도만 본다. (다른 사람 프로필의 '지도' 탭)
+     *
+     * <p>본인이 보더라도 여기서는 공개 지도만 나온다. 내 비공개 지도는 /api/maps/me 로 본다.
+     */
+    public PageResponse<MapResponse> getPublicMaps(Long ownerId, int page, int size) {
+
+        if (ownerId != null && !userRepository.existsById(ownerId)) {
+            throw new BusinessException(ErrorCode.USER_NOT_FOUND);
+        }
+
+        PageRequest pageable = PageRequest.of(page, size);
+        Page<RestaurantMap> maps =
+                ownerId == null
+                        ? restaurantMapRepository.findPublicMaps(pageable)
+                        : restaurantMapRepository.findPublicMapsByOwner(ownerId, pageable);
+
+        Map<Long, Long> counts = countRestaurantsOf(maps.getContent());
+
+        return PageResponse.from(
+                maps.map(map -> MapResponse.of(map, counts.getOrDefault(map.getId(), 0L))));
+    }
+
+    /** 내가 팔로우하는 사람들의 공개 지도. 공개 지도 목록과 같은 형식이다. */
+    public PageResponse<MapResponse> getFollowingPublicMaps(Long userId, int page, int size) {
 
         Page<RestaurantMap> maps =
-                restaurantMapRepository.findPublicMaps(PageRequest.of(page, size));
+                restaurantMapRepository.findPublicMapsOfFollowings(userId, PageRequest.of(page, size));
 
         Map<Long, Long> counts = countRestaurantsOf(maps.getContent());
 

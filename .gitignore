@@ -20,6 +20,7 @@ application-secret.yml
 *service-account*.json
 firebase/.firebase/
 firebase/*-debug.log
+remap-128bb-firebase-adminsdk-fbsvc-98931b07cf.json
 
 
 # ---------------------------------------------------------------------

@@ -100,6 +100,9 @@ public class MapController {
             description = "다른 사용자가 공개해 둔 지도를 최신순으로 조회한다. 로그인 없이 호출할 수 있다.")
     @ApiResponses({@ApiResponse(responseCode = "200", description = "조회 성공")})
     public ResponseEntity<PageResponse<MapResponse>> getPublicMaps(
+            @Parameter(description = "지도 주인 회원 번호. 주면 그 회원의 공개 지도만 (프로필 화면용)", example = "2")
+                    @RequestParam(required = false)
+                    Long ownerId,
             @Parameter(description = "페이지 번호 (0부터)", example = "0")
                     @RequestParam(defaultValue = "0")
                     int page,
@@ -107,7 +110,27 @@ public class MapController {
                     @RequestParam(defaultValue = "20")
                     int size) {
 
-        return ResponseEntity.ok(mapService.getPublicMaps(safePage(page), safeSize(size)));
+        return ResponseEntity.ok(mapService.getPublicMaps(ownerId, safePage(page), safeSize(size)));
+    }
+
+    /** 내가 팔로우하는 사람들의 공개 지도. */
+    @GetMapping("/following")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(
+            summary = "팔로잉 공개 지도",
+            description = "로그인한 회원이 팔로우하는 사람들의 공개 지도를 최신순으로 조회한다.")
+    @ApiResponses({@ApiResponse(responseCode = "200", description = "조회 성공")})
+    public ResponseEntity<PageResponse<MapResponse>> getFollowingPublicMaps(
+            @AuthenticationPrincipal Long userId,
+            @Parameter(description = "페이지 번호 (0부터)", example = "0")
+                    @RequestParam(defaultValue = "0")
+                    int page,
+            @Parameter(description = "페이지당 개수 (최대 100)", example = "20")
+                    @RequestParam(defaultValue = "20")
+                    int size) {
+
+        return ResponseEntity.ok(
+                mapService.getFollowingPublicMaps(userId, safePage(page), safeSize(size)));
     }
 
     /**

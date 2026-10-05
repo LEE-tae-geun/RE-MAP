@@ -30,6 +30,16 @@ export function Header() {
 
   const unread = notifications.filter((n) => !n.read);
 
+  const [headerQuery, setHeaderQuery] = useState('');
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = headerQuery.trim();
+    if (!q) return;
+    navigate(`/map?q=${encodeURIComponent(q)}`);
+    setHeaderQuery('');
+  };
+
   const handleLogout = () => {
     logout();
     navigate('/');
@@ -71,14 +81,25 @@ export function Header() {
           </div>
 
           <div className="flex items-center gap-4">
-            <div className="hidden lg:flex items-center gap-2 bg-gray-50 dark:bg-gray-800 rounded-full px-4 py-2 w-64 transition-colors duration-200">
-              <Search className="w-4 h-4 text-gray-400" />
+            {/* 검색어를 맛집지도(/map?q=)로 넘긴다. 맛집지도가 상호명 -> 주소(지역) 순으로 찾는다. */}
+            <form
+              role="search"
+              onSubmit={handleSearch}
+              className="hidden lg:flex items-center gap-2 bg-gray-50 dark:bg-gray-800 rounded-full px-4 py-2 w-64 transition-colors duration-200"
+            >
+              <button type="submit" aria-label="검색" className="flex-shrink-0">
+                <Search className="w-4 h-4 text-gray-400 hover:text-orange-500 transition-colors" />
+              </button>
               <input
                 type="text"
+                value={headerQuery}
+                onChange={(e) => setHeaderQuery(e.target.value)}
+                maxLength={100}
                 placeholder="맛집, 지역 검색..."
-                className="bg-transparent border-none outline-none text-sm flex-1 text-gray-900 dark:text-white placeholder:text-gray-400"
+                aria-label="맛집, 지역 검색"
+                className="bg-transparent border-none outline-none text-sm flex-1 min-w-0 text-gray-900 dark:text-white placeholder:text-gray-400"
               />
-            </div>
+            </form>
 
             <button
               onClick={toggleTheme}
