@@ -82,6 +82,21 @@ public class RecommendationService {
                         .sorted(Comparator.comparingDouble(Scored::total).reversed())
                         .toList();
 
+        // 지역을 말했고 그 지역에 맛집이 있으면 그 지역 안에서만 고른다.
+        // ("천안에서 점심" 에 서울 맛집이 섞여 나오지 않게) 그 지역에 한 곳도 없으면 전체에서 고르고 안내한다.
+        boolean regionMissing = false;
+        if (criteria.location() != null) {
+            List<Scored> local =
+                    ranked.stream()
+                            .filter(s -> s.restaurant().getAddress().contains(criteria.location()))
+                            .toList();
+            if (local.isEmpty()) {
+                regionMissing = true;
+            } else {
+                ranked = local;
+            }
+        }
+
         boolean anyMatch = ranked.stream().anyMatch(s -> s.matchScore() > 0);
 
         // 4. AI 선정 (후보 안에서만)
@@ -94,6 +109,8 @@ public class RecommendationService {
                 !aiResults.isEmpty()
                         ? aiResults
                         : ranked.stream()
+                                // 조건에 맞는 곳이 있으면 맞는 곳만 보여준다. 5개를 채우려고 상관없는 맛집을 섞지 않는다.
+                                .filter(s -> !anyMatch || s.matchScore() > 0)
                                 .limit(MAX_RESULTS)
                                 .map(s -> new RecommendedRestaurant(
                                         RestaurantResponse.from(s.restaurant()), s.reason()))
@@ -102,6 +119,8 @@ public class RecommendationService {
         String message;
         if (results.isEmpty()) {
             message = "등록된 맛집이 없어 추천할 수 없습니다.";
+        } else if (regionMissing) {
+            message = "'" + criteria.location() + "' 에 등록된 맛집이 아직 없어 다른 지역에서 골랐습니다.";
         } else if (!anyMatch && aiResults.isEmpty()) {
             message = "조건에 딱 맞는 곳을 찾지 못해 평점이 높은 맛집을 대신 추천합니다.";
         } else {
@@ -174,10 +193,12 @@ public class RecommendationService {
         List<String> hits = new ArrayList<>();
         for (String word : words) {
             boolean said = explicit.contains(word);
-            if (name.contains(word)) {
+            // "와인바" 는 소개 글의 "와인" 으로도 찾는다.
+            String stem = stemOf(word);
+            if (name.contains(word) || name.contains(stem)) {
                 match += said ? 6 : 1.5;
                 hits.add(word);
-            } else if (description.contains(word)) {
+            } else if (description.contains(word) || description.contains(stem)) {
                 match += said ? 5 : 1;
                 hits.add(word);
             }
@@ -198,6 +219,18 @@ public class RecommendationService {
 
         // 평점은 조건이 비슷할 때 순서를 가르는 정도로만 반영한다.
         return new Scored(r, match, match + rating * 0.5, String.join(" · ", reasons));
+    }
+
+    /** 가게 종류를 뜻하는 꼬리말. 앞에 남는 말이 두 글자 이상일 때만 뗀다. ("와인바" -> "와인", "바" 는 그대로) */
+    private static final List<String> SHOP_SUFFIXES = List.of("전문점", "맛집", "가게", "바", "집");
+
+    static String stemOf(String word) {
+        for (String suffix : SHOP_SUFFIXES) {
+            if (word.endsWith(suffix) && word.length() - suffix.length() >= 2) {
+                return word.substring(0, word.length() - suffix.length());
+            }
+        }
+        return word;
     }
 
     private static boolean matchesPrice(String level, String priceRange) {

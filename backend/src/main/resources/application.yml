@@ -67,8 +67,10 @@ ai:
   provider: ${AI_PROVIDER:gemini}
   gemini:
     api-key: ${GEMINI_API_KEY:}
-    # 모델 이름은 Google 이 자주 바꾸므로 최신 Flash 를 가리키는 별칭을 기본으로 쓴다.
-    model: ${GEMINI_MODEL:gemini-flash-latest}
+    # 모델 이름은 Google 이 자주 바꾸므로 최신 모델을 가리키는 별칭을 기본으로 쓴다.
+    # Flash-Lite: 무료 한도가 Flash 보다 넉넉하고 빠르다. 조건 추출/후보 고르기에는 이것으로 충분하다.
+    # (gemini-flash-latest 는 무료 한도가 작고 바쁜 시간에 503 이 자주 나서 추천이 규칙 기반으로 자주 넘어갔다)
+    model: ${GEMINI_MODEL:gemini-flash-lite-latest}
     base-url: ${GEMINI_BASE_URL:https://generativelanguage.googleapis.com/v1beta/openai}
     reasoning-effort: ${GEMINI_REASONING_EFFORT:low}
     timeout-seconds: 20

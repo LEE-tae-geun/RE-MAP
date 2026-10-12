@@ -16,6 +16,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.RestClient;
 
 /**
@@ -37,6 +38,10 @@ public class GeminiRecommendationAiClient implements RecommendationAiClient {
 
     private static final Logger log = LoggerFactory.getLogger(GeminiRecommendationAiClient.class);
 
+    /** 503 일 때 최대 시도 횟수 (처음 1번 + 다시 1번) */
+    private static final int MAX_ATTEMPTS = 2;
+    private static final long RETRY_DELAY_MS = 1000;
+
     private final ObjectMapper objectMapper;
     private final RestClient restClient;
     private final String apiKey;
@@ -46,7 +51,7 @@ public class GeminiRecommendationAiClient implements RecommendationAiClient {
     public GeminiRecommendationAiClient(
             ObjectMapper objectMapper,
             @Value("${ai.gemini.api-key:}") String apiKey,
-            @Value("${ai.gemini.model:gemini-flash-latest}") String model,
+            @Value("${ai.gemini.model:gemini-flash-lite-latest}") String model,
             @Value("${ai.gemini.base-url:https://generativelanguage.googleapis.com/v1beta/openai}")
                     String baseUrl,
             @Value("${ai.gemini.reasoning-effort:low}") String reasoningEffort,
@@ -115,16 +120,7 @@ public class GeminiRecommendationAiClient implements RecommendationAiClient {
             }
             body.put("max_tokens", 4096);
 
-            // 응답의 Content-Type 에 기대지 않도록 문자열로 받아 직접 파싱한다.
-            String raw =
-                    restClient
-                            .post()
-                            .uri("/chat/completions")
-                            .header("Authorization", "Bearer " + apiKey)
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .body(body)
-                            .retrieve()
-                            .body(String.class);
+            String raw = postWithRetry(body);
 
             if (raw == null || raw.isBlank()) {
                 return Optional.empty();
@@ -146,6 +142,34 @@ public class GeminiRecommendationAiClient implements RecommendationAiClient {
                     e.getClass().getSimpleName(),
                     e.getMessage());
             return Optional.empty();
+        }
+    }
+
+    /**
+     * 요청을 보낸다. Gemini 가 503(일시적 과부하, "high demand")을 주면 잠깐 기다렸다가 한 번 더 보낸다.
+     *
+     * <p>무료 모델은 사용자가 몰리는 시간에 503 이 자주 나서, 한 번만 실패해도 바로 규칙 기반으로 넘어가면 AI 추천이 거의 안 되는 것처럼
+     * 보인다. 429(한도 초과)는 기다려도 풀리지 않으므로 다시 보내지 않는다.
+     */
+    private String postWithRetry(Map<String, Object> body) throws InterruptedException {
+        for (int attempt = 1; ; attempt++) {
+            try {
+                // 응답의 Content-Type 에 기대지 않도록 문자열로 받아 직접 파싱한다.
+                return restClient
+                        .post()
+                        .uri("/chat/completions")
+                        .header("Authorization", "Bearer " + apiKey)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body(body)
+                        .retrieve()
+                        .body(String.class);
+            } catch (HttpServerErrorException.ServiceUnavailable e) {
+                if (attempt >= MAX_ATTEMPTS) {
+                    throw e;
+                }
+                log.info("Gemini 가 일시적으로 바빠(503) {}ms 뒤 다시 요청합니다.", RETRY_DELAY_MS);
+                Thread.sleep(RETRY_DELAY_MS);
+            }
         }
     }
 }

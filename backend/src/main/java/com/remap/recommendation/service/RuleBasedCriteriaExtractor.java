@@ -7,6 +7,8 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.springframework.stereotype.Component;
 
 /**
@@ -119,6 +121,9 @@ public class RuleBasedCriteriaExtractor {
 
         String category = firstMatch(text, CATEGORY_WORDS);
         String location = firstMatch(text, AREA_WORDS);
+        if (location == null) {
+            location = placeByShape(text);
+        }
         String mood = firstMatch(text, MOOD_WORDS);
         String companion = firstMatch(text, COMPANION_WORDS);
         String priceLevel = priceLevelOf(text);
@@ -184,6 +189,36 @@ public class RuleBasedCriteriaExtractor {
             words.add("런치");
         }
         return words;
+    }
+
+    /** "천안시", "해운대구", "양평군" 처럼 시/군/구로 끝나는 지역 이름 */
+    private static final Pattern PLACE_WITH_SUFFIX =
+            Pattern.compile("([가-힣]{1,4}(?:시|군|구))(?=\\s|에|의|쪽|근처|맛집|$)");
+
+    /** "천안에서", "신부동 근처" 처럼 장소 뒤에 오는 말 */
+    private static final Pattern PLACE_BEFORE_PARTICLE = Pattern.compile("([가-힣]{2,5})\\s?(?:에서|근처|쪽)");
+
+    /** 시/군/구 꼴이지만 지역이 아닌 말 */
+    private static final Set<String> NOT_PLACES = Set.of("친구", "가구", "도구", "요구", "연구", "입구", "출구");
+
+    /**
+     * 동네 사전(서울 위주)에 없는 지역을 문장 모양으로 찾는다.
+     *
+     * <p>맛집이 전국에서 등록되므로 "천안에서 점심" 같은 문장도 지역을 잡아야 한다. 잘못 잡아도 주소에 그 글자가 있는 맛집이 없으면
+     * 지역 조건이 자연스럽게 무시되므로(서비스 참고) 넓게 잡는다.
+     */
+    private static String placeByShape(String text) {
+        Matcher suffix = PLACE_WITH_SUFFIX.matcher(text);
+        while (suffix.find()) {
+            if (!NOT_PLACES.contains(suffix.group(1))) {
+                return suffix.group(1);
+            }
+        }
+        Matcher particle = PLACE_BEFORE_PARTICLE.matcher(text);
+        if (particle.find()) {
+            return particle.group(1);
+        }
+        return null;
     }
 
     private static String firstMatch(String text, Map<String, String> dictionary) {
