@@ -69,8 +69,8 @@ if (lhA && lhB) {
   out.push(
     '## Lighthouse (모바일, 중앙값)',
     '',
-    '| 페이지 | 점수 | FCP (s) | LCP (s) | TBT (ms) | Speed Index (s) | JS 전송량 (KB) |',
-    '|---|---|---|---|---|---|---|',
+    '| 페이지 | 점수 | FCP (s) | LCP (s) | TBT (ms) | Speed Index (s) | JS 전송량 (KB) | 총 전송량 (KB) |',
+    '|---|---|---|---|---|---|---|---|',
   );
   for (const pa of lhA.results) {
     const pb = lhB.results.find((r) => r.path === pa.path);
@@ -78,7 +78,7 @@ if (lhA && lhB) {
     const a = pa.median;
     const b = pb.median;
     out.push(
-      `| ${pa.name} | ${a.score} → ${b.score} | ${(a.fcp / 1000).toFixed(2)} → ${(b.fcp / 1000).toFixed(2)} (${pct(better(a.fcp, b.fcp))}) | ${(a.lcp / 1000).toFixed(2)} → ${(b.lcp / 1000).toFixed(2)} (${pct(better(a.lcp, b.lcp))}) | ${Math.round(a.tbt)} → ${Math.round(b.tbt)} | ${(a.si / 1000).toFixed(2)} → ${(b.si / 1000).toFixed(2)} (${pct(better(a.si, b.si))}) | ${kb(a.jsBytes)} → ${kb(b.jsBytes)} (${pct(better(a.jsBytes, b.jsBytes))}) |`,
+      `| ${pa.name} | ${a.score} → ${b.score} | ${(a.fcp / 1000).toFixed(2)} → ${(b.fcp / 1000).toFixed(2)} (${pct(better(a.fcp, b.fcp))}) | ${(a.lcp / 1000).toFixed(2)} → ${(b.lcp / 1000).toFixed(2)} (${pct(better(a.lcp, b.lcp))}) | ${Math.round(a.tbt)} → ${Math.round(b.tbt)} | ${(a.si / 1000).toFixed(2)} → ${(b.si / 1000).toFixed(2)} (${pct(better(a.si, b.si))}) | ${kb(a.jsBytes)} → ${kb(b.jsBytes)} (${pct(better(a.jsBytes, b.jsBytes))}) | ${kb(a.bytes)} → ${kb(b.bytes)} (${pct(better(a.bytes, b.bytes))}) |`,
     );
   }
   out.push('');

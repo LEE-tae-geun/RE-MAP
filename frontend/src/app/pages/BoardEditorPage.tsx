@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { ApiError } from '../api/client';
+import { YouTubeEmbed } from '../components/YouTubeEmbed';
 import { uploadFile, MAX_IMAGE_MB, MAX_VIDEO_MB } from '../api/upload';
 import {
   getBoard,
@@ -470,13 +471,8 @@ export function BoardEditorPage() {
                   />
                   {youtubeId ? (
                     <div className="w-full aspect-video rounded-xl overflow-hidden bg-black">
-                      <iframe
-                        src={`https://www.youtube-nocookie.com/embed/${youtubeId}`}
-                        title="유튜브 미리보기"
-                        allow="accelerometer; encrypted-media; gyroscope; picture-in-picture"
-                        allowFullScreen
-                        className="w-full h-full"
-                      />
+                      {/* key: 주소를 바꾸면 재생 상태를 초기화하고 새 영상의 썸네일부터 보여준다 */}
+                      <YouTubeEmbed key={youtubeId} videoId={youtubeId} title="유튜브 미리보기" />
                     </div>
                   ) : (
                     (block.youtubeInput ?? '').trim() && (

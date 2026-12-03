@@ -30,6 +30,17 @@ const PAGES = [
   { name: '로그인', path: '/login' },
 ];
 
+// 특정 페이지만 잴 때: LH_PAGES=/blog/1,/ node perf/frontend/lighthouse.mjs <라벨>
+// (한 페이지에만 영향이 있는 최적화는 그 페이지만 재면 전/후를 연달아 빠르게 잴 수 있다)
+// ⚠️ Git Bash 는 '/' 로 시작하는 값을 Windows 경로로 바꾼다 (/blog/1 → C:/Program Files/Git/blog/1).
+//    MSYS_NO_PATHCONV=1 을 같이 주거나, 아래처럼 끝부분으로 맞춘다.
+const ONLY = process.env.LH_PAGES?.split(',').map((s) => s.trim()).filter(Boolean);
+if (ONLY?.length) {
+  const picked = PAGES.filter((p) => ONLY.some((o) => o === p.path || o.endsWith(`/Git${p.path}`)));
+  if (!picked.length) throw new Error(`LH_PAGES 와 일치하는 페이지가 없습니다: ${ONLY.join(', ')}`);
+  PAGES.splice(0, PAGES.length, ...picked);
+}
+
 const METRICS = {
   score: (r) => Math.round(r.categories.performance.score * 100),
   fcp: (r) => r.audits['first-contentful-paint'].numericValue,

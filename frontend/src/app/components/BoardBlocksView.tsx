@@ -1,4 +1,5 @@
 import type { BoardBlock } from '../api/board';
+import { YouTubeEmbed } from './YouTubeEmbed';
 
 /**
  * 게시글 본문(블록 목록)을 그린다.
@@ -58,13 +59,8 @@ export function BoardBlocksView({ blocks }: { blocks: BoardBlock[] }) {
             return (
               <figure key={idx} className="flex flex-col items-center">
                 <div className="w-full aspect-video rounded-2xl overflow-hidden bg-black">
-                  <iframe
-                    src={`https://www.youtube-nocookie.com/embed/${block.video_id}`}
-                    title={block.caption ?? '유튜브 동영상'}
-                    allow="accelerometer; encrypted-media; gyroscope; picture-in-picture"
-                    allowFullScreen
-                    className="w-full h-full"
-                  />
+                  {/* 누르기 전까지는 썸네일만 (플레이어 스크립트 약 900KB 를 미리 받지 않는다) */}
+                  {block.video_id && <YouTubeEmbed videoId={block.video_id} title={block.caption} />}
                 </div>
                 {block.caption && (
                   <figcaption className="text-sm text-gray-500 dark:text-gray-400 mt-2">{block.caption}</figcaption>
