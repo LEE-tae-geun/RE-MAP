@@ -19,6 +19,14 @@ const ended = env.authenticatedContext('remap-2', { rm_name: '이서연', chat_r
 const outsider = env.authenticatedContext('remap-3', { rm_name: '박지훈', chat_read: ['99'], chat_write: ['99'] });
 const anon = env.unauthenticatedContext();
 
+// ctx.firestore() 는 컨텍스트마다 한 번만 만든다.
+// 이 라이브러리는 firestore() 를 부를 때마다 같은 앱에 useEmulator() 를 다시 걸어서,
+// 두 번째 호출부터 "Firestore has already been started" 에러로 테스트가 중단된다.
+for (const ctx of [member, ended, outsider, anon]) {
+  const db = ctx.firestore();
+  ctx.firestore = () => db;
+}
+
 const msgs = (ctx, room = '10') => collection(ctx.firestore(), 'chatRooms', room, 'messages');
 const good = (uid, name) => ({ text: '안녕하세요', senderUid: uid, senderName: name, createdAt: serverTimestamp() });
 

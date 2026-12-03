@@ -1,0 +1,9 @@
+{
+  "name": "remap-perf",
+  "private": true,
+  "description": "RE:MAP 성능 측정 / 회귀 검증 도구 (perf/README.md 참고)",
+  "type": "module",
+  "devDependencies": {
+    "puppeteer-core": "23.11.1"
+  }
+}

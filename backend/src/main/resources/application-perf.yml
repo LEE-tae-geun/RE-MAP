@@ -1,0 +1,22 @@
+# 성능 측정용 프로파일. perf/README.md 참고.
+#
+#   mvn spring-boot:run -Dspring-boot.run.profiles=perf
+#
+# - 대량 데이터가 들어 있는 remap_perf DB 를 쓴다. (perf/db/setup.sh 로 생성)
+# - SQL 로그를 끈다. 로그 출력 비용이 아니라 코드/쿼리 자체의 성능을 재기 위해서다. (prod 와 동일)
+# - 외부 API(Gemini, Kakao) 는 측정 대상에서 뺀다. 네트워크 상태에 따라 결과가 흔들리기 때문이다.
+spring:
+  datasource:
+    url: jdbc:mysql://localhost:3306/remap_perf?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
+
+  jpa:
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: false
+
+logging:
+  level:
+    root: warn
+    org.hibernate.SQL: warn
+    org.hibernate.orm.jdbc.bind: warn

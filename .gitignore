@@ -75,3 +75,9 @@ desktop.ini
 prompt/
 /DEPLOY.md
 /PROJECT_STATUS.md
+
+# 로컬 비밀키/환경변수 모음 (커밋 금지)
+remap-secrets/
+
+# 개인 공부 노트
+/OPTIMIZATION_STUDY.md

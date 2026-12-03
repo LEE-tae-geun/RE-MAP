@@ -1,0 +1,283 @@
+{
+  "env": {
+    "date": "2026-11-24T21:02:53.909Z",
+    "node": "v22.14.0",
+    "cpu": "AMD Ryzen 5 5625U with Radeon Graphics         ",
+    "cores": 12,
+    "memGB": 6,
+    "settings": {
+      "WARMUP": 50,
+      "SAMPLES": 200,
+      "QUERY_SAMPLES": 20,
+      "CONCURRENCY": 20,
+      "DURATION_SEC": 8
+    },
+    "note": "queries 값은 bench.mjs 수정 전 측정분이라 mysql CLI 접속 SELECT 1회(1/20=0.05)를 사후 보정함"
+  },
+  "results": [
+    {
+      "name": "홈 요약",
+      "path": "/api/home/summary",
+      "queries": 4,
+      "responseBytes": 181,
+      "p50": 41.27,
+      "p95": 48.7,
+      "avg": 41.44,
+      "rps": 178.1,
+      "loadP95": 155.07
+    },
+    {
+      "name": "맛집 목록",
+      "path": "/api/restaurants?page=0&size=20",
+      "queries": 2,
+      "responseBytes": 9472,
+      "p50": 33.24,
+      "p95": 44.39,
+      "avg": 34.46,
+      "rps": 139.8,
+      "loadP95": 218.94
+    },
+    {
+      "name": "맛집 목록(카테고리)",
+      "path": "/api/restaurants?category=%ED%95%9C%EC%8B%9D&page=0&size=20",
+      "queries": 2,
+      "responseBytes": 9526,
+      "p50": 13.94,
+      "p95": 17.54,
+      "avg": 14.39,
+      "rps": 420.3,
+      "loadP95": 93.46
+    },
+    {
+      "name": "맛집 검색(이름)",
+      "path": "/api/restaurants?name=%EC%8A%A4%EC%8B%9C&page=0&size=20",
+      "queries": 2,
+      "responseBytes": 9459,
+      "p50": 26.34,
+      "p95": 32.25,
+      "avg": 26.72,
+      "rps": 174.6,
+      "loadP95": 212.27
+    },
+    {
+      "name": "주변 맛집",
+      "path": "/api/restaurants/nearby?latitude=37.55&longitude=126.98&limit=50",
+      "queries": 1,
+      "responseBytes": 25489,
+      "p50": 17.14,
+      "p95": 23.07,
+      "avg": 17.74,
+      "rps": 354.9,
+      "loadP95": 127.59
+    },
+    {
+      "name": "맛집 상세(인기)",
+      "path": "/api/restaurants/1",
+      "queries": 1,
+      "responseBytes": 461,
+      "p50": 6.08,
+      "p95": 8.95,
+      "avg": 6.47,
+      "rps": 828.3,
+      "loadP95": 39.72
+    },
+    {
+      "name": "맛집 리뷰 목록",
+      "path": "/api/restaurants/1/reviews?page=0&size=20",
+      "queries": 3,
+      "responseBytes": 5292,
+      "p50": 9.66,
+      "p95": 12.88,
+      "avg": 9.95,
+      "rps": 608.9,
+      "loadP95": 58.78
+    },
+    {
+      "name": "게시글 목록",
+      "path": "/api/boards?page=0&size=10",
+      "queries": 3,
+      "responseBytes": 6460,
+      "p50": 44.68,
+      "p95": 60.75,
+      "avg": 46.86,
+      "rps": 109.6,
+      "loadP95": 237.68
+    },
+    {
+      "name": "게시글 검색",
+      "path": "/api/boards?keyword=%EC%82%BC%EA%B3%84%ED%83%95&page=0&size=10",
+      "queries": 3,
+      "responseBytes": 6462,
+      "p50": 124.26,
+      "p95": 142.56,
+      "avg": 124.36,
+      "rps": 55.5,
+      "loadP95": 478.51
+    },
+    {
+      "name": "게시글 상세(인기)",
+      "path": "/api/boards/1",
+      "queries": 2,
+      "responseBytes": 88549,
+      "p50": 16.65,
+      "p95": 23.48,
+      "avg": 17.36,
+      "rps": 340,
+      "loadP95": 91.81
+    },
+    {
+      "name": "댓글 목록(인기글)",
+      "path": "/api/boards/1/comments",
+      "queries": 2,
+      "responseBytes": 86823,
+      "p50": 13.9,
+      "p95": 17.66,
+      "avg": 14.53,
+      "rps": 369,
+      "loadP95": 87.83
+    },
+    {
+      "name": "팔로우 글 모아보기",
+      "path": "/api/boards/following?page=0&size=10",
+      "queries": 3,
+      "responseBytes": 6458,
+      "p50": 45.37,
+      "p95": 55.24,
+      "avg": 45.42,
+      "rps": 119.1,
+      "loadP95": 230.9
+    },
+    {
+      "name": "공개 지도 목록",
+      "path": "/api/maps/public?page=0&size=20",
+      "queries": 3,
+      "responseBytes": 3460,
+      "p50": 8.52,
+      "p95": 10.92,
+      "avg": 8.8,
+      "rps": 839,
+      "loadP95": 35.24
+    },
+    {
+      "name": "팔로우 지도 모아보기",
+      "path": "/api/maps/following?page=0&size=20",
+      "queries": 3,
+      "responseBytes": 3456,
+      "p50": 13.09,
+      "p95": 17.5,
+      "avg": 13.7,
+      "rps": 418.8,
+      "loadP95": 67.22
+    },
+    {
+      "name": "지도 상세",
+      "path": "/api/maps/1",
+      "queries": 2,
+      "responseBytes": 4929,
+      "p50": 6.46,
+      "p95": 7.95,
+      "avg": 6.59,
+      "rps": 991,
+      "loadP95": 28.64
+    },
+    {
+      "name": "내 지도 목록",
+      "path": "/api/maps/me",
+      "queries": 2,
+      "responseBytes": 494,
+      "p50": 5.44,
+      "p95": 7.71,
+      "avg": 5.64,
+      "rps": 1072.6,
+      "loadP95": 26.21
+    },
+    {
+      "name": "내 저장 맛집",
+      "path": "/api/maps/me/restaurants?page=0&size=20",
+      "queries": 2,
+      "responseBytes": 9631,
+      "p50": 7.24,
+      "p95": 8.95,
+      "avg": 7.37,
+      "rps": 785,
+      "loadP95": 41.61
+    },
+    {
+      "name": "모임 목록",
+      "path": "/api/meets?page=0&size=20",
+      "queries": 3,
+      "responseBytes": 8836,
+      "p50": 10.45,
+      "p95": 12.43,
+      "avg": 10.59,
+      "rps": 423.5,
+      "loadP95": 70.15
+    },
+    {
+      "name": "모임 상세",
+      "path": "/api/meets/7",
+      "queries": 2,
+      "responseBytes": 908,
+      "p50": 5.54,
+      "p95": 7.05,
+      "avg": 5.63,
+      "rps": 1196.1,
+      "loadP95": 21.7
+    },
+    {
+      "name": "마이페이지",
+      "path": "/api/mypage",
+      "queries": 15,
+      "responseBytes": 1351,
+      "p50": 17.49,
+      "p95": 19.97,
+      "avg": 17.63,
+      "rps": 468.1,
+      "loadP95": 71.51
+    },
+    {
+      "name": "알림 목록",
+      "path": "/api/notifications?page=0&size=30",
+      "queries": 2,
+      "responseBytes": 4979,
+      "p50": 10.05,
+      "p95": 12.25,
+      "avg": 10.14,
+      "rps": 572.9,
+      "loadP95": 58.57
+    },
+    {
+      "name": "안 읽은 알림 수",
+      "path": "/api/notifications/unread-count",
+      "queries": 1,
+      "responseBytes": 20,
+      "p50": 4.63,
+      "p95": 6.17,
+      "avg": 4.75,
+      "rps": 1203,
+      "loadP95": 22.18
+    },
+    {
+      "name": "팔로워 목록",
+      "path": "/api/users/2/followers",
+      "queries": 5,
+      "responseBytes": 2890,
+      "p50": 8.9,
+      "p95": 10.89,
+      "avg": 9.16,
+      "rps": 900.8,
+      "loadP95": 28.92
+    },
+    {
+      "name": "팔로우 통계",
+      "path": "/api/users/1/follow-stats",
+      "queries": 3,
+      "responseBytes": 155,
+      "p50": 5.26,
+      "p95": 6.23,
+      "avg": 5.35,
+      "rps": 1043.8,
+      "loadP95": 32.39
+    }
+  ]
+}

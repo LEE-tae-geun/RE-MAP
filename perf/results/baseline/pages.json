@@ -1,0 +1,186 @@
+{
+  "date": "2026-11-26T13:41:50.189Z",
+  "base": "http://localhost:5173",
+  "results": [
+    {
+      "path": "/",
+      "auth": false,
+      "ok": true,
+      "ms": 2370,
+      "chars": 1096,
+      "finalPath": "/",
+      "errors": [],
+      "ignored": 2
+    },
+    {
+      "path": "/login",
+      "auth": false,
+      "ok": true,
+      "ms": 779,
+      "chars": 292,
+      "finalPath": "/login",
+      "errors": [],
+      "ignored": 0
+    },
+    {
+      "path": "/signup",
+      "auth": false,
+      "ok": true,
+      "ms": 1091,
+      "chars": 302,
+      "finalPath": "/signup",
+      "errors": [],
+      "ignored": 0
+    },
+    {
+      "path": "/map",
+      "auth": false,
+      "ok": true,
+      "ms": 4423,
+      "chars": 176,
+      "finalPath": "/map",
+      "errors": [],
+      "ignored": 0
+    },
+    {
+      "path": "/restaurants/1",
+      "auth": false,
+      "ok": true,
+      "ms": 1153,
+      "chars": 3745,
+      "finalPath": "/restaurants/1",
+      "errors": [],
+      "ignored": 0
+    },
+    {
+      "path": "/maps",
+      "auth": false,
+      "ok": true,
+      "ms": 1130,
+      "chars": 1942,
+      "finalPath": "/maps",
+      "errors": [],
+      "ignored": 0
+    },
+    {
+      "path": "/maps/1",
+      "auth": false,
+      "ok": true,
+      "ms": 1141,
+      "chars": 618,
+      "finalPath": "/maps/1",
+      "errors": [],
+      "ignored": 0
+    },
+    {
+      "path": "/blog",
+      "auth": false,
+      "ok": true,
+      "ms": 1158,
+      "chars": 6306,
+      "finalPath": "/blog",
+      "errors": [],
+      "ignored": 0
+    },
+    {
+      "path": "/blog/1",
+      "auth": false,
+      "ok": true,
+      "ms": 4187,
+      "chars": 28764,
+      "finalPath": "/blog/1",
+      "errors": [],
+      "ignored": 0
+    },
+    {
+      "path": "/meetups",
+      "auth": false,
+      "ok": true,
+      "ms": 1094,
+      "chars": 2183,
+      "finalPath": "/meetups",
+      "errors": [],
+      "ignored": 0
+    },
+    {
+      "path": "/meetups/7",
+      "auth": false,
+      "ok": true,
+      "ms": 766,
+      "chars": 435,
+      "finalPath": "/meetups/7",
+      "errors": [],
+      "ignored": 0
+    },
+    {
+      "path": "/users/2",
+      "auth": false,
+      "ok": true,
+      "ms": 1113,
+      "chars": 2211,
+      "finalPath": "/users/2",
+      "errors": [],
+      "ignored": 0
+    },
+    {
+      "path": "/blog/write",
+      "auth": true,
+      "ok": true,
+      "ms": 1096,
+      "chars": 248,
+      "finalPath": "/blog/write",
+      "errors": [],
+      "ignored": 0
+    },
+    {
+      "path": "/my-map",
+      "auth": true,
+      "ok": true,
+      "ms": 4059,
+      "chars": 1310,
+      "finalPath": "/my-map",
+      "errors": [],
+      "ignored": 0
+    },
+    {
+      "path": "/mypage",
+      "auth": true,
+      "ok": true,
+      "ms": 1282,
+      "chars": 790,
+      "finalPath": "/mypage",
+      "errors": [],
+      "ignored": 0
+    },
+    {
+      "path": "/notifications",
+      "auth": true,
+      "ok": true,
+      "ms": 1288,
+      "chars": 1612,
+      "finalPath": "/notifications",
+      "errors": [],
+      "ignored": 0
+    },
+    {
+      "path": "/restaurants/new",
+      "auth": true,
+      "ok": true,
+      "ms": 1157,
+      "chars": 234,
+      "finalPath": "/restaurants/new",
+      "errors": [],
+      "ignored": 0
+    },
+    {
+      "path": "/blog/1/edit",
+      "auth": true,
+      "ok": true,
+      "ms": 1122,
+      "chars": 270,
+      "finalPath": "/blog/1/edit",
+      "errors": [],
+      "ignored": 0
+    }
+  ]
+}
