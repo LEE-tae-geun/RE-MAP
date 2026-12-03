@@ -157,6 +157,10 @@ public interface BoardRepository extends JpaRepository<Board, Long> {
             countQuery = "SELECT COUNT(b) FROM Board b WHERE b.user.id = :userId")
     Page<Board> findByUserId(@Param("userId") Long userId, Pageable pageable);
 
+    /** 내가 쓴 최근 글 N건. 마이페이지 최근 활동용. List 라서 COUNT 쿼리가 따라 나가지 않는다. (findByUserId 는 Page) */
+    @Query("SELECT b FROM Board b WHERE b.user.id = :userId ORDER BY b.id DESC")
+    List<Board> findRecentByUserId(@Param("userId") Long userId, Pageable pageable);
+
     /** 내가 쓴 글 중 한 카테고리. */
     @Query(
             value =

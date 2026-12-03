@@ -19,7 +19,9 @@ import os from 'node:os';
 
 const BASE = process.env.BENCH_BASE_URL ?? 'http://localhost:8080';
 const LABEL = process.argv[2] ?? 'run';
-const WARMUP = 50; // JIT 워밍업 + 커넥션 풀 채우기
+// JIT 워밍업 + 커넥션 풀 채우기. 전체를 돌 때는 앞 시나리오들이 JVM 을 데워 주지만, BENCH_ONLY 로 막 띄운 서버에서
+// 하나만 잴 때는 50번으로 부족하다 (⑥에서 회차마다 점점 빨라지는 걸로 확인). 그때는 BENCH_WARMUP=2000 처럼 늘린다.
+const WARMUP = Number(process.env.BENCH_WARMUP ?? 50);
 const SAMPLES = 200; // 응답 시간 표본 수
 const QUERY_SAMPLES = 20;
 const CONCURRENCY = 20;
@@ -149,10 +151,15 @@ async function measure(s, token) {
   };
 }
 
+// BENCH_ONLY=마이페이지 처럼 주면 이름에 그 글자가 들어간 시나리오만 잰다. (작은 API 를 여러 번 반복 측정할 때)
+const ONLY = process.env.BENCH_ONLY;
+
 async function main() {
   const token = await login();
   const results = [];
-  for (const s of SCENARIOS) {
+  const targets = ONLY ? SCENARIOS.filter((s) => s.name.includes(ONLY)) : SCENARIOS;
+  if (targets.length === 0) throw new Error(`BENCH_ONLY=${ONLY} 에 맞는 시나리오가 없음`);
+  for (const s of targets) {
     process.stdout.write(`- ${s.name} ... `);
     const r = await measure(s, token);
     results.push(r);

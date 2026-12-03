@@ -47,6 +47,16 @@ public interface FollowRepository extends JpaRepository<Follow, Long> {
             countQuery = "SELECT COUNT(f) FROM Follow f WHERE f.follower.id = :userId")
     Page<Follow> findFollowings(@Param("userId") Long userId, Pageable pageable);
 
+    /** 최근 팔로우한 N명. 마이페이지 최근 활동용. List 라서 COUNT 쿼리가 따라 나가지 않는다. (findFollowings 는 Page) */
+    @Query(
+            """
+            SELECT f FROM Follow f
+            JOIN FETCH f.following
+            WHERE f.follower.id = :userId
+            ORDER BY f.id DESC
+            """)
+    List<Follow> findRecentFollowings(@Param("userId") Long userId, Pageable pageable);
+
     @Query("SELECT COUNT(f) FROM Follow f WHERE f.following.id = :userId")
     long countFollowers(@Param("userId") Long userId);
 

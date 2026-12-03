@@ -1,0 +1,29 @@
+{
+  "env": {
+    "date": "2026-12-03T22:32:28.561Z",
+    "node": "v22.14.0",
+    "cpu": "AMD Ryzen 5 5625U with Radeon Graphics         ",
+    "cores": 12,
+    "memGB": 6,
+    "settings": {
+      "WARMUP": 1000,
+      "SAMPLES": 200,
+      "QUERY_SAMPLES": 20,
+      "CONCURRENCY": 20,
+      "DURATION_SEC": 8
+    }
+  },
+  "results": [
+    {
+      "name": "마이페이지",
+      "path": "/api/mypage",
+      "queries": 7,
+      "responseBytes": 1351,
+      "p50": 33.39,
+      "p95": 37.66,
+      "avg": 33.85,
+      "rps": 277.5,
+      "loadP95": 85.14
+    }
+  ]
+}

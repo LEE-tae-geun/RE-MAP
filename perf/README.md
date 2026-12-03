@@ -29,6 +29,19 @@ SEARCH_BASE=<이전 라벨> node perf/verify/search-equivalence.mjs <라벨>   #
 node perf/verify/comment-paging.mjs              # 읽기만 함
 ```
 
+### 작은 API 를 따로 잴 때 / 원격 DB 흉내 (⑥ 에서 추가)
+
+```bash
+# 한 시나리오만, 워밍업을 늘려서 (막 띄운 서버는 JIT 가 덜 데워져 회차마다 빨라진다)
+BENCH_WARMUP=2000 BENCH_ONLY=마이페이지 node perf/backend/bench.mjs <라벨>
+
+# DB 가 다른 서버에 있는 것처럼: 앱 ↔ MySQL 사이에 방향마다 1ms 지연
+node perf/tools/latency-proxy.mjs 1 3307 3306
+java -jar backend/target/remap-backend-0.0.1-SNAPSHOT.jar --spring.profiles.active=perf   "--spring.datasource.url=jdbc:mysql://127.0.0.1:3307/remap_perf?serverTimezone=Asia/Seoul&characterEncoding=UTF-8"
+```
+
+노트북에서는 앱과 DB 가 같은 컴퓨터라 쿼리 왕복이 0.1ms 정도여서 "쿼리 수 줄이기" 효과가 응답 시간에 잘 안 보인다.
+
 ## 측정용 데이터 (`remap_perf` DB)
 
 실제 개발 DB(`remap`)에는 데이터가 수십 건뿐이라 최적화 효과가 드러나지 않습니다.
