@@ -13,10 +13,12 @@ import java.util.List;
 @Schema(description = "게시글 상세 응답")
 public record BoardDetailResponse(
         @Schema(description = "게시글") BoardResponse board,
-        @Schema(description = "댓글 수", example = "2") @JsonProperty("comment_count") int commentCount,
-        @Schema(description = "댓글 목록 (작성 순)") List<CommentResponse> comments) {
+        @Schema(description = "전체 댓글 수", example = "2") @JsonProperty("comment_count") long commentCount,
+        @Schema(description = "댓글 목록 (작성 순, 처음 20개까지. 나머지는 댓글 목록 API 의 after/size 로)")
+                List<CommentResponse> comments) {
 
-    public static BoardDetailResponse of(BoardResponse board, List<CommentResponse> comments) {
-        return new BoardDetailResponse(board, comments.size(), comments);
+    public static BoardDetailResponse of(
+            BoardResponse board, long commentCount, List<CommentResponse> comments) {
+        return new BoardDetailResponse(board, commentCount, comments);
     }
 }

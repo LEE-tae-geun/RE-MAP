@@ -77,7 +77,9 @@ export interface Comment {
 
 export interface BoardDetail {
   board: Board;
+  /** 전체 댓글 수 */
   comment_count: number;
+  /** 처음 20개까지 (작성 순). 나머지는 getComments(boardId, { after, size }) */
   comments: Comment[];
 }
 
@@ -138,7 +140,7 @@ export function getMyBoards(
   return apiRequest<PageResult<BoardSummary>>(`/boards/me${toQueryString(params)}`, { auth: true });
 }
 
-/** 게시글 상세와 댓글 목록을 한 번에 가져온다. */
+/** 게시글 상세와 처음 댓글 20개를 한 번에 가져온다. */
 export function getBoard(boardId: number): Promise<BoardDetail> {
   return apiRequest<BoardDetail>(`/boards/${boardId}`);
 }
@@ -157,8 +159,13 @@ export function deleteBoard(boardId: number): Promise<void> {
 
 /* ------------------------------ 댓글 ------------------------------ */
 
-export function getComments(boardId: number): Promise<Comment[]> {
-  return apiRequest<Comment[]>(`/boards/${boardId}/comments`);
+/**
+ * 댓글 목록. page 를 주면 after(댓글 id) 다음 댓글부터 size 개만 받는다. ('더 보기')
+ * 게시글 상세(getBoard)에는 처음 20개만 들어 있다.
+ */
+export function getComments(boardId: number, page?: { after: number; size: number }): Promise<Comment[]> {
+  const query = page ? `?after=${page.after}&size=${page.size}` : '';
+  return apiRequest<Comment[]>(`/boards/${boardId}/comments${query}`);
 }
 
 export function createComment(boardId: number, content: string): Promise<Comment> {

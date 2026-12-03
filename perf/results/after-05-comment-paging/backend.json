@@ -1,0 +1,337 @@
+{
+  "env": {
+    "date": "2026-12-03T21:48:57.122Z",
+    "node": "v22.14.0",
+    "cpu": "AMD Ryzen 5 5625U with Radeon Graphics         ",
+    "cores": 12,
+    "memGB": 6,
+    "settings": {
+      "WARMUP": 50,
+      "SAMPLES": 200,
+      "QUERY_SAMPLES": 20,
+      "CONCURRENCY": 20,
+      "DURATION_SEC": 8
+    }
+  },
+  "results": [
+    {
+      "name": "홈 요약",
+      "path": "/api/home/summary",
+      "queries": 4,
+      "responseBytes": 181,
+      "p50": 12.21,
+      "p95": 20.88,
+      "avg": 13.43,
+      "rps": 347,
+      "loadP95": 85.46
+    },
+    {
+      "name": "맛집 목록",
+      "path": "/api/restaurants?page=0&size=20",
+      "queries": 2,
+      "responseBytes": 9472,
+      "p50": 11.07,
+      "p95": 14.67,
+      "avg": 11.53,
+      "rps": 350.5,
+      "loadP95": 80.89
+    },
+    {
+      "name": "맛집 목록(카테고리)",
+      "path": "/api/restaurants?category=%ED%95%9C%EC%8B%9D&page=0&size=20",
+      "queries": 2,
+      "responseBytes": 9526,
+      "p50": 4.62,
+      "p95": 5.92,
+      "avg": 4.67,
+      "rps": 1168.1,
+      "loadP95": 25.36
+    },
+    {
+      "name": "맛집 검색(이름)",
+      "path": "/api/restaurants?name=%EC%8A%A4%EC%8B%9C&page=0&size=20",
+      "queries": 2,
+      "responseBytes": 9459,
+      "p50": 9,
+      "p95": 11.21,
+      "avg": 9.05,
+      "rps": 565.5,
+      "loadP95": 47.23
+    },
+    {
+      "name": "주변 맛집",
+      "path": "/api/restaurants/nearby?latitude=37.55&longitude=126.98&limit=50",
+      "queries": 1,
+      "responseBytes": 25489,
+      "p50": 4.28,
+      "p95": 5.13,
+      "avg": 4.28,
+      "rps": 962.6,
+      "loadP95": 32.1
+    },
+    {
+      "name": "맛집 상세(인기)",
+      "path": "/api/restaurants/1",
+      "queries": 1,
+      "responseBytes": 461,
+      "p50": 1.3,
+      "p95": 3.11,
+      "avg": 1.67,
+      "rps": 2862.5,
+      "loadP95": 11.25
+    },
+    {
+      "name": "맛집 리뷰 목록",
+      "path": "/api/restaurants/1/reviews?page=0&size=20",
+      "queries": 3,
+      "responseBytes": 5292,
+      "p50": 1.94,
+      "p95": 2.38,
+      "avg": 1.99,
+      "rps": 2318.5,
+      "loadP95": 12.68
+    },
+    {
+      "name": "게시글 목록",
+      "path": "/api/boards?page=0&size=10",
+      "queries": 3,
+      "responseBytes": 6460,
+      "p50": 16.64,
+      "p95": 18.12,
+      "avg": 16.8,
+      "rps": 254.4,
+      "loadP95": 89.06
+    },
+    {
+      "name": "게시글 검색",
+      "path": "/api/boards?keyword=%EC%82%BC%EA%B3%84%ED%83%95&page=0&size=10",
+      "queries": 3,
+      "responseBytes": 6462,
+      "p50": 15.12,
+      "p95": 17.03,
+      "avg": 15.31,
+      "rps": 287.4,
+      "loadP95": 98.75
+    },
+    {
+      "name": "게시글 검색(드문 단어)",
+      "path": "/api/boards?keyword=%ED%9B%84%EA%B8%B0%20123&page=0&size=10",
+      "queries": 3,
+      "responseBytes": 6451,
+      "p50": 13.42,
+      "p95": 28.3,
+      "avg": 15.2,
+      "rps": 237.9,
+      "loadP95": 122.02
+    },
+    {
+      "name": "게시글 검색(결과 없음)",
+      "path": "/api/boards?keyword=%EC%97%86%EB%8A%94%EA%B2%80%EC%83%89%EC%96%B4&page=0&size=10",
+      "queries": 1,
+      "responseBytes": 93,
+      "p50": 3.18,
+      "p95": 6.26,
+      "avg": 3.63,
+      "rps": 1439.1,
+      "loadP95": 31.84
+    },
+    {
+      "name": "게시글 검색(작성자)",
+      "path": "/api/boards?keyword=%EC%82%AC%EC%9A%A9%EC%9E%9012&page=0&size=10",
+      "queries": 3,
+      "responseBytes": 6456,
+      "p50": 4.43,
+      "p95": 7.09,
+      "avg": 4.77,
+      "rps": 1050.3,
+      "loadP95": 31.89
+    },
+    {
+      "name": "게시글 검색(전체 일치)",
+      "path": "/api/boards?keyword=%EB%A7%9B%EC%A7%91%20%ED%9B%84%EA%B8%B0&page=0&size=10",
+      "queries": 3,
+      "responseBytes": 6460,
+      "p50": 48.77,
+      "p95": 68.8,
+      "avg": 51.31,
+      "rps": 83.8,
+      "loadP95": 297.98
+    },
+    {
+      "name": "게시글 검색(한 글자)",
+      "path": "/api/boards?keyword=%EB%A7%9B&page=0&size=10",
+      "queries": 3,
+      "responseBytes": 6460,
+      "p50": 18.93,
+      "p95": 23.08,
+      "avg": 19.48,
+      "rps": 170.1,
+      "loadP95": 305.61
+    },
+    {
+      "name": "게시글 상세(인기)",
+      "path": "/api/boards/1",
+      "queries": 3,
+      "responseBytes": 5157,
+      "p50": 9.01,
+      "p95": 14.44,
+      "avg": 9.49,
+      "rps": 1694.1,
+      "loadP95": 20.75
+    },
+    {
+      "name": "댓글 목록(인기글)",
+      "path": "/api/boards/1/comments",
+      "queries": 2,
+      "responseBytes": 86823,
+      "p50": 6.41,
+      "p95": 9.03,
+      "avg": 6.68,
+      "rps": 547,
+      "loadP95": 59.6
+    },
+    {
+      "name": "팔로우 글 모아보기",
+      "path": "/api/boards/following?page=0&size=10",
+      "queries": 3,
+      "responseBytes": 6458,
+      "p50": 16.83,
+      "p95": 24.05,
+      "avg": 17.8,
+      "rps": 201.4,
+      "loadP95": 152.97
+    },
+    {
+      "name": "공개 지도 목록",
+      "path": "/api/maps/public?page=0&size=20",
+      "queries": 3,
+      "responseBytes": 3460,
+      "p50": 5.06,
+      "p95": 8.05,
+      "avg": 5.33,
+      "rps": 1768.9,
+      "loadP95": 15.96
+    },
+    {
+      "name": "팔로우 지도 모아보기",
+      "path": "/api/maps/following?page=0&size=20",
+      "queries": 3,
+      "responseBytes": 3456,
+      "p50": 7.42,
+      "p95": 10.76,
+      "avg": 7.62,
+      "rps": 770.5,
+      "loadP95": 39.36
+    },
+    {
+      "name": "지도 상세",
+      "path": "/api/maps/1",
+      "queries": 2,
+      "responseBytes": 4929,
+      "p50": 3.23,
+      "p95": 5.42,
+      "avg": 3.32,
+      "rps": 1220.9,
+      "loadP95": 36.85
+    },
+    {
+      "name": "내 지도 목록",
+      "path": "/api/maps/me",
+      "queries": 2,
+      "responseBytes": 494,
+      "p50": 1.45,
+      "p95": 2.58,
+      "avg": 1.66,
+      "rps": 1811.8,
+      "loadP95": 19.65
+    },
+    {
+      "name": "내 저장 맛집",
+      "path": "/api/maps/me/restaurants?page=0&size=20",
+      "queries": 2,
+      "responseBytes": 9631,
+      "p50": 2.38,
+      "p95": 4.1,
+      "avg": 2.62,
+      "rps": 1145.4,
+      "loadP95": 42.96
+    },
+    {
+      "name": "모임 목록",
+      "path": "/api/meets?page=0&size=20",
+      "queries": 3,
+      "responseBytes": 8836,
+      "p50": 3.77,
+      "p95": 6.17,
+      "avg": 3.91,
+      "rps": 755.1,
+      "loadP95": 44.99
+    },
+    {
+      "name": "모임 상세",
+      "path": "/api/meets/7",
+      "queries": 2,
+      "responseBytes": 908,
+      "p50": 1.47,
+      "p95": 2.87,
+      "avg": 1.66,
+      "rps": 2309.5,
+      "loadP95": 13.89
+    },
+    {
+      "name": "마이페이지",
+      "path": "/api/mypage",
+      "queries": 15,
+      "responseBytes": 1351,
+      "p50": 6.66,
+      "p95": 9.92,
+      "avg": 7.14,
+      "rps": 869.6,
+      "loadP95": 37.17
+    },
+    {
+      "name": "알림 목록",
+      "path": "/api/notifications?page=0&size=30",
+      "queries": 2,
+      "responseBytes": 4979,
+      "p50": 4.06,
+      "p95": 6.42,
+      "avg": 4.34,
+      "rps": 1398.5,
+      "loadP95": 20.8
+    },
+    {
+      "name": "안 읽은 알림 수",
+      "path": "/api/notifications/unread-count",
+      "queries": 1,
+      "responseBytes": 20,
+      "p50": 1.31,
+      "p95": 1.7,
+      "avg": 1.36,
+      "rps": 2264.4,
+      "loadP95": 16.48
+    },
+    {
+      "name": "팔로워 목록",
+      "path": "/api/users/2/followers",
+      "queries": 5,
+      "responseBytes": 2890,
+      "p50": 2.43,
+      "p95": 3.12,
+      "avg": 2.59,
+      "rps": 1851.4,
+      "loadP95": 17.74
+    },
+    {
+      "name": "팔로우 통계",
+      "path": "/api/users/1/follow-stats",
+      "queries": 3,
+      "responseBytes": 155,
+      "p50": 1.49,
+      "p95": 1.94,
+      "avg": 1.55,
+      "rps": 2808,
+      "loadP95": 10.95
+    }
+  ]
+}

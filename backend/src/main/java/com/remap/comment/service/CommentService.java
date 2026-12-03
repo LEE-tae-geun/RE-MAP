@@ -13,6 +13,7 @@ import com.remap.notification.service.NotificationService;
 import com.remap.user.entity.User;
 import com.remap.user.repository.UserRepository;
 import java.util.List;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -49,6 +50,20 @@ public class CommentService {
         }
 
         return commentRepository.findAllWithUserByBoardId(boardId).stream()
+                .map(CommentResponse::from)
+                .toList();
+    }
+
+    /** 댓글 한 묶음. afterId 다음 댓글부터 size 개. ("더 보기") */
+    public List<CommentResponse> getComments(Long boardId, long afterId, int size) {
+
+        if (!boardRepository.existsById(boardId)) {
+            throw new BusinessException(ErrorCode.BOARD_NOT_FOUND);
+        }
+
+        return commentRepository
+                .findPageWithUserByBoardId(boardId, afterId, PageRequest.of(0, size))
+                .stream()
                 .map(CommentResponse::from)
                 .toList();
     }

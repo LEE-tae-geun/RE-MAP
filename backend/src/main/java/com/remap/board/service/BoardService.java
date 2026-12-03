@@ -51,6 +51,9 @@ public class BoardService {
     /** 유튜브 영상 id 는 영문/숫자/-/_ 11자리다. */
     private static final Pattern YOUTUBE_ID = Pattern.compile("^[A-Za-z0-9_-]{11}$");
 
+    /** 게시글 상세에 함께 담는 댓글 수. 화면의 '더 보기' 한 번에 받는 수와 같다. */
+    private static final int FIRST_COMMENT_PAGE = 20;
+
     /** FULLTEXT 검색어를 만들 때 자르는 기준. 글자(\p{L}), 결합 문자(\p{M}), 숫자(\p{N}) 가 아닌 것. */
     private static final Pattern NON_WORD = Pattern.compile("[^\\p{L}\\p{M}\\p{N}]+");
 
@@ -170,17 +173,30 @@ public class BoardService {
 
     /* =========================== 상세 =========================== */
 
-    /** 게시글 상세와 댓글 목록. 쿼리는 게시글 1번, 댓글 1번이다. */
+    /**
+     * 게시글 상세와 처음 댓글 FIRST_COMMENT_PAGE 개. 나머지는 화면이 댓글 목록 API(after/size)로 이어서 받는다.
+     *
+     * <p>예전에는 댓글을 전부 담았다. 인기 글(댓글 498개)은 응답이 87KB 라 본문까지 늦게 떴다.
+     *
+     * <p>쿼리: 게시글 1번 + 댓글 1번. 댓글이 한 묶음보다 적으면 그게 전부라 개수를 따로 세지 않고, 꽉 찼을 때만 1번 더 센다.
+     */
     public BoardDetailResponse getBoard(Long boardId) {
 
         Board board = findBoardOrThrow(boardId);
 
         List<CommentResponse> comments =
-                commentRepository.findAllWithUserByBoardId(boardId).stream()
+                commentRepository
+                        .findPageWithUserByBoardId(boardId, 0L, PageRequest.of(0, FIRST_COMMENT_PAGE))
+                        .stream()
                         .map(CommentResponse::from)
                         .toList();
 
-        return BoardDetailResponse.of(BoardResponse.from(board), comments);
+        long commentCount =
+                comments.size() < FIRST_COMMENT_PAGE
+                        ? comments.size()
+                        : commentRepository.countByBoardId(boardId);
+
+        return BoardDetailResponse.of(BoardResponse.from(board), commentCount, comments);
     }
 
     /* =========================== 작성 =========================== */

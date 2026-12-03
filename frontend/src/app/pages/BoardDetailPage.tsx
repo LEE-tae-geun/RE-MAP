@@ -7,18 +7,32 @@ import { FollowButton } from '../components/FollowButton';
 import { ApiError } from '../api/client';
 import {
   getBoard,
+  getComments,
   deleteBoard,
   createComment,
   updateComment,
   deleteComment,
   formatBoardDateTime,
-  BoardDetail,
+  Board,
+  Comment,
 } from '../api/board';
+
+/** '더 보기' 한 번에 받는 댓글 수. 게시글 상세에 처음 담겨 오는 수와 같다. */
+const COMMENT_PAGE_SIZE = 20;
+
+/** 두 댓글 목록을 id 기준으로 합친다. 겹치는 댓글은 하나만 남기고 작성 순(id 오름차순)으로. */
+function mergeComments(a: Comment[], b: Comment[]): Comment[] {
+  const byId = new Map<number, Comment>();
+  for (const c of [...a, ...b]) byId.set(c.id, c);
+  return [...byId.values()].sort((x, y) => x.id - y.id);
+}
 
 /**
  * 게시글 상세와 댓글.
  *
- * 게시글과 댓글은 GET /api/boards/{id} 한 번으로 함께 받는다.
+ * 게시글과 처음 댓글 20개는 GET /api/boards/{id} 한 번으로 함께 받고, 나머지는 '더 보기' 로 20개씩 이어 받는다.
+ * (커서 방식: 마지막으로 받은 댓글 id 다음부터)
+ * 댓글을 쓰고/고치고/지운 뒤에는 전체를 다시 받지 않고 화면의 목록만 고친다.
  * 수정/삭제 버튼은 작성자에게만 보이지만, 실제 권한 판단은 서버가 한다.
  */
 export function BoardDetailPage() {
@@ -26,7 +40,13 @@ export function BoardDetailPage() {
   const navigate = useNavigate();
   const { user, isAuthenticated } = useAuth();
 
-  const [detail, setDetail] = useState<BoardDetail | null>(null);
+  const [board, setBoard] = useState<Board | null>(null);
+  const [comments, setComments] = useState<Comment[]>([]);
+  /** 서버에 있는 전체 댓글 수. comments 가 이보다 적으면 '더 보기' 가 남아 있다. */
+  const [commentCount, setCommentCount] = useState(0);
+  /** 서버에서 받은 마지막 댓글 id. '더 보기' 는 이 다음부터 받는다. (내가 방금 쓴 댓글은 포함하지 않음) */
+  const [cursor, setCursor] = useState(0);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [message, setMessage] = useState('');
@@ -42,12 +62,32 @@ export function BoardDetailPage() {
 
   const load = useCallback(async () => {
     try {
-      setDetail(await getBoard(id));
+      const detail = await getBoard(id);
+      setBoard(detail.board);
+      setComments(detail.comments);
+      setCommentCount(detail.comment_count);
+      setCursor(detail.comments[detail.comments.length - 1]?.id ?? 0);
       setLoadError('');
     } catch (error) {
       setLoadError(error instanceof ApiError ? error.message : '게시글을 불러오지 못했습니다.');
     }
   }, [id]);
+
+  const handleLoadMore = async () => {
+    setLoadingMore(true);
+    try {
+      const page = await getComments(id, { after: cursor, size: COMMENT_PAGE_SIZE });
+      const merged = mergeComments(comments, page);
+      setComments(merged);
+      if (page.length > 0) setCursor(page[page.length - 1].id);
+      // 덜 찼으면 끝까지 받은 것이다. 그사이 다른 사람이 지운 댓글이 있어도 개수를 실제 목록에 맞춘다.
+      if (page.length < COMMENT_PAGE_SIZE) setCommentCount(merged.length);
+    } catch (error) {
+      showError(error, '댓글을 더 불러오지 못했습니다.');
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   useEffect(() => {
     if (!Number.isFinite(id)) {
@@ -83,9 +123,11 @@ export function BoardDetailPage() {
     setPosting(true);
     setMessage('');
     try {
-      await createComment(id, newComment.trim());
+      const created = await createComment(id, newComment.trim());
       setNewComment('');
-      await load();
+      // 새 댓글은 id 가 가장 크므로 맨 뒤에 붙는다. 아직 안 받은 댓글이 있으면 '더 보기' 때 그 앞에 끼워진다.
+      setComments((prev) => mergeComments(prev, [created]));
+      setCommentCount((n) => n + 1);
     } catch (error) {
       showError(error, '댓글을 등록하지 못했습니다.');
     } finally {
@@ -96,9 +138,9 @@ export function BoardDetailPage() {
   const handleSaveComment = async (commentId: number) => {
     if (!editingText.trim()) return;
     try {
-      await updateComment(commentId, editingText.trim());
+      const updated = await updateComment(commentId, editingText.trim());
       setEditingId(null);
-      await load();
+      setComments((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
     } catch (error) {
       showError(error, '댓글을 수정하지 못했습니다.');
     }
@@ -108,7 +150,8 @@ export function BoardDetailPage() {
     if (!window.confirm('댓글을 삭제할까요?')) return;
     try {
       await deleteComment(commentId);
-      await load();
+      setComments((prev) => prev.filter((c) => c.id !== commentId));
+      setCommentCount((n) => Math.max(n - 1, 0));
     } catch (error) {
       showError(error, '댓글을 삭제하지 못했습니다.');
     }
@@ -122,7 +165,7 @@ export function BoardDetailPage() {
     );
   }
 
-  if (loadError || !detail) {
+  if (loadError || !board) {
     return (
       <main className="max-w-4xl mx-auto px-6 py-12">
         <div className="bg-white dark:bg-gray-800 rounded-2xl p-12 text-center shadow-sm border border-gray-100 dark:border-gray-700">
@@ -139,7 +182,6 @@ export function BoardDetailPage() {
     );
   }
 
-  const { board, comments } = detail;
   const isWriter = user?.id === board.user_id;
 
   const smallButton =
@@ -215,7 +257,7 @@ export function BoardDetailPage() {
       <section className="bg-white dark:bg-gray-800 rounded-3xl p-6 md:p-8 shadow-sm border border-gray-100 dark:border-gray-700 transition-colors">
         <h2 className="font-bold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
           <MessageCircle className="w-5 h-5 text-orange-500" />
-          댓글 {comments.length}
+          댓글 {commentCount}
         </h2>
 
         <form onSubmit={handleCreateComment} className="flex gap-2 mb-6">
@@ -304,6 +346,17 @@ export function BoardDetailPage() {
               );
             })}
           </ul>
+        )}
+
+        {comments.length < commentCount && (
+          <button
+            type="button"
+            onClick={handleLoadMore}
+            disabled={loadingMore}
+            className="mt-6 w-full rounded-xl border border-gray-200 dark:border-gray-700 py-3 text-sm font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700/50 disabled:opacity-60 transition-colors"
+          >
+            {loadingMore ? '불러오는 중...' : `댓글 더 보기 (${commentCount - comments.length}개 남음)`}
+          </button>
         )}
       </section>
 

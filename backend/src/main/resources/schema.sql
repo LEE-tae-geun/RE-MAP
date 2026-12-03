@@ -139,7 +139,9 @@ CREATE TABLE `comment` (
         FOREIGN KEY (board_id) REFERENCES `board`(id) ON DELETE CASCADE ON UPDATE CASCADE,
     CONSTRAINT fk_comment_user
         FOREIGN KEY (user_id) REFERENCES `user`(id) ON DELETE CASCADE ON UPDATE CASCADE,
-    INDEX idx_comment_board_id (board_id),
+    -- (board_id, id): 게시글의 댓글을 작성 순으로 20개씩 자르는 커서 페이징용. (db/08_comment_board_id_index.sql 참고)
+    -- board_id 만 있는 인덱스면 MySQL 이 PK 범위(id > ?)와 합치는 index merge 를 골라 그 글의 댓글을 전부 읽고 정렬했다.
+    INDEX idx_comment_board_id_id (board_id, id),
     INDEX idx_comment_user_id (user_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='게시글 댓글';
 

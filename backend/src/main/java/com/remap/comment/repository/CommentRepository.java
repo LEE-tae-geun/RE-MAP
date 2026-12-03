@@ -25,6 +25,28 @@ public interface CommentRepository extends JpaRepository<Comment, Long> {
             """)
     List<Comment> findAllWithUserByBoardId(@Param("boardId") Long boardId);
 
+    /**
+     * 게시글의 댓글을 afterId 다음부터 pageable 크기만큼. 먼저 단 댓글부터. (커서 방식 페이징)
+     *
+     * <p>"몇 번째부터"(OFFSET) 대신 "이 id 다음부터" 로 자른다. 보는 사이 새 댓글이 달려도 다음 묶음이 밀리거나 겹치지 않고,
+     * 뒤로 갈수록 앞의 행을 읽고 버리는 비용도 없다. idx_comment_board_id_id (board_id, id) 인덱스 순서대로 읽다가
+     * pageable 크기만큼 차면 멈춘다. (board_id 만 있는 인덱스였을 때는 MySQL 이 index merge 를 골라 그 글의 댓글을 전부
+     * 읽고 정렬했다)
+     *
+     * <p>작성자는 다대일이라 fetch join 해도 LIMIT 이 SQL 에 그대로 붙는다. (컬렉션 fetch join 과 다름)
+     *
+     * @param afterId 이 id 보다 큰 댓글부터. 처음이면 0
+     */
+    @Query(
+            """
+            SELECT c FROM Comment c
+            JOIN FETCH c.user
+            WHERE c.board.id = :boardId AND c.id > :afterId
+            ORDER BY c.id ASC
+            """)
+    List<Comment> findPageWithUserByBoardId(
+            @Param("boardId") Long boardId, @Param("afterId") long afterId, Pageable pageable);
+
     /** 수정/삭제. 작성자 확인을 위해 작성자를 함께 가져온다. */
     @Query("SELECT c FROM Comment c JOIN FETCH c.user WHERE c.id = :commentId")
     Optional<Comment> findWithUserById(@Param("commentId") Long commentId);

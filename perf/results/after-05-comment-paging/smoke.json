@@ -1,0 +1,8 @@
+{
+  "date": "2026-12-03T21:51:04.821Z",
+  "pass": 117,
+  "fail": 1,
+  "failures": [
+    "스냅샷 일치 /api/boards/1 — .body.comments.20: {\"id\":2005,\"board_id\":1,\"user_id\":66,\"user_name\":\"사용자66\",\"content\":\"댓글 2005: 저도  → undefined"
+  ]
+}

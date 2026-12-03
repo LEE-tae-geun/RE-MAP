@@ -17,7 +17,9 @@ import { fileURLToPath } from 'node:url';
 
 const BASE = process.env.BENCH_BASE_URL ?? 'http://localhost:8080';
 const LABEL = process.argv[2] ?? 'run';
-const SNAPSHOT_BASE = process.env.SNAPSHOT_BASE ?? 'baseline';
+// ⑤ 댓글 페이징부터 게시글 상세(/api/boards/1)가 댓글을 처음 20개만 담도록 의도적으로 바뀌었다.
+// 그래서 기본 비교 기준을 그 이후 스냅샷으로 둔다. (그 전 최적화를 다시 검증할 때는 SNAPSHOT_BASE=baseline)
+const SNAPSHOT_BASE = process.env.SNAPSHOT_BASE ?? 'after-05-comment-paging';
 const RES = join(dirname(fileURLToPath(import.meta.url)), '..', 'results');
 
 let pass = 0;
