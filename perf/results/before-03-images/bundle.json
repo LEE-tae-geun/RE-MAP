@@ -1,0 +1,576 @@
+{
+  "date": "2026-12-03T16:04:00.634Z",
+  "summary": {
+    "initialJs": {
+      "count": 1,
+      "raw": 261799,
+      "gzip": 84644,
+      "brotli": 73763
+    },
+    "initialCss": {
+      "count": 1,
+      "raw": 147399,
+      "gzip": 22017,
+      "brotli": 17578
+    },
+    "initialTotal": {
+      "count": 2,
+      "raw": 409198,
+      "gzip": 106661,
+      "brotli": 91341
+    },
+    "allJs": {
+      "count": 55,
+      "raw": 1176524,
+      "gzip": 337192,
+      "brotli": 287906
+    },
+    "allCss": {
+      "count": 1,
+      "raw": 147399,
+      "gzip": 22017,
+      "brotli": 17578
+    },
+    "largestJs": {
+      "file": "assets/MeetChat-D9lHPJGG.js",
+      "type": "js",
+      "initial": false,
+      "raw": 677253,
+      "gzip": 169588,
+      "brotli": 143118
+    },
+    "pageLoads": [
+      {
+        "page": "HomePage",
+        "split": true,
+        "files": 15,
+        "count": 15,
+        "raw": 295427,
+        "gzip": 97289,
+        "brotli": 84590
+      },
+      {
+        "page": "LoginPage",
+        "split": true,
+        "files": 5,
+        "count": 5,
+        "raw": 269141,
+        "gzip": 87676,
+        "brotli": 76313
+      },
+      {
+        "page": "BlogPage",
+        "split": true,
+        "files": 9,
+        "count": 9,
+        "raw": 275513,
+        "gzip": 90496,
+        "brotli": 78763
+      },
+      {
+        "page": "BoardDetailPage",
+        "split": true,
+        "files": 12,
+        "count": 12,
+        "raw": 278934,
+        "gzip": 92330,
+        "brotli": 80376
+      },
+      {
+        "page": "RestaurantDetailPage",
+        "split": true,
+        "files": 12,
+        "count": 12,
+        "raw": 281085,
+        "gzip": 92345,
+        "brotli": 80375
+      },
+      {
+        "page": "MeetupsPage",
+        "split": true,
+        "files": 13,
+        "count": 13,
+        "raw": 290130,
+        "gzip": 95856,
+        "brotli": 83222
+      },
+      {
+        "page": "MeetDetailPage",
+        "split": true,
+        "files": 14,
+        "count": 14,
+        "raw": 289369,
+        "gzip": 96490,
+        "brotli": 83836
+      },
+      {
+        "page": "MapPage",
+        "split": true,
+        "files": 9,
+        "count": 9,
+        "raw": 290424,
+        "gzip": 95335,
+        "brotli": 82896
+      },
+      {
+        "page": "MyPage",
+        "split": true,
+        "files": 16,
+        "count": 16,
+        "raw": 298476,
+        "gzip": 97417,
+        "brotli": 84654
+      }
+    ]
+  },
+  "files": [
+    {
+      "file": "assets/MeetChat-D9lHPJGG.js",
+      "type": "js",
+      "initial": false,
+      "raw": 677253,
+      "gzip": 169588,
+      "brotli": 143118
+    },
+    {
+      "file": "assets/index-DUCwcqRg.js",
+      "type": "js",
+      "initial": true,
+      "raw": 261799,
+      "gzip": 84644,
+      "brotli": 73763
+    },
+    {
+      "file": "assets/index-DEjqMAdH.css",
+      "type": "css",
+      "initial": true,
+      "raw": 147399,
+      "gzip": 22017,
+      "brotli": 17578
+    },
+    {
+      "file": "assets/MyPage-DiGzoBI1.js",
+      "type": "js",
+      "initial": false,
+      "raw": 27201,
+      "gzip": 7191,
+      "brotli": 6169
+    },
+    {
+      "file": "assets/HomePage-CKkTt4Uk.js",
+      "type": "js",
+      "initial": false,
+      "raw": 18163,
+      "gzip": 5804,
+      "brotli": 4954
+    },
+    {
+      "file": "assets/MyMapPage-MrJKcYfb.js",
+      "type": "js",
+      "initial": false,
+      "raw": 17910,
+      "gzip": 5177,
+      "brotli": 4473
+    },
+    {
+      "file": "assets/MapPage-AW5Zayqy.js",
+      "type": "js",
+      "initial": false,
+      "raw": 17346,
+      "gzip": 5289,
+      "brotli": 4658
+    },
+    {
+      "file": "assets/BoardEditorPage-CaJ9eSvF.js",
+      "type": "js",
+      "initial": false,
+      "raw": 14172,
+      "gzip": 5011,
+      "brotli": 4389
+    },
+    {
+      "file": "assets/RestaurantDetailPage-CPHJegw0.js",
+      "type": "js",
+      "initial": false,
+      "raw": 13690,
+      "gzip": 4153,
+      "brotli": 3548
+    },
+    {
+      "file": "assets/MeetDetailPage-CcIBo6Hs.js",
+      "type": "js",
+      "initial": false,
+      "raw": 10596,
+      "gzip": 3688,
+      "brotli": 3181
+    },
+    {
+      "file": "assets/BlogPage-nrQAYtMM.js",
+      "type": "js",
+      "initial": false,
+      "raw": 9440,
+      "gzip": 3237,
+      "brotli": 2758
+    },
+    {
+      "file": "assets/UserProfilePage-BjECU3wB.js",
+      "type": "js",
+      "initial": false,
+      "raw": 9298,
+      "gzip": 2791,
+      "brotli": 2412
+    },
+    {
+      "file": "assets/BoardDetailPage-DoS9zuNX.js",
+      "type": "js",
+      "initial": false,
+      "raw": 9211,
+      "gzip": 2930,
+      "brotli": 2491
+    },
+    {
+      "file": "assets/RestaurantRegisterPage-B4M3aDR5.js",
+      "type": "js",
+      "initial": false,
+      "raw": 9201,
+      "gzip": 3287,
+      "brotli": 2790
+    },
+    {
+      "file": "assets/MeetupsPage-eHQuXFmH.js",
+      "type": "js",
+      "initial": false,
+      "raw": 9097,
+      "gzip": 3107,
+      "brotli": 2672
+    },
+    {
+      "file": "assets/SignupPage-BLF0UKzB.js",
+      "type": "js",
+      "initial": false,
+      "raw": 7336,
+      "gzip": 2195,
+      "brotli": 1821
+    },
+    {
+      "file": "assets/MapViewPage-Bgtq6Ubg.js",
+      "type": "js",
+      "initial": false,
+      "raw": 6757,
+      "gzip": 2592,
+      "brotli": 2248
+    },
+    {
+      "file": "assets/LoginPage-CNnTFoZl.js",
+      "type": "js",
+      "initial": false,
+      "raw": 6247,
+      "gzip": 2171,
+      "brotli": 1828
+    },
+    {
+      "file": "assets/regions-CyQtuSuv.js",
+      "type": "js",
+      "initial": false,
+      "raw": 5268,
+      "gzip": 1985,
+      "brotli": 1620
+    },
+    {
+      "file": "assets/NotificationsPage-C-ZnaW9Z.js",
+      "type": "js",
+      "initial": false,
+      "raw": 5126,
+      "gzip": 1864,
+      "brotli": 1572
+    },
+    {
+      "file": "assets/MeetFormModal-lYrH-mCB.js",
+      "type": "js",
+      "initial": false,
+      "raw": 5051,
+      "gzip": 2081,
+      "brotli": 1710
+    },
+    {
+      "file": "assets/MeetupCard-CqXfPr4e.js",
+      "type": "js",
+      "initial": false,
+      "raw": 4667,
+      "gzip": 1318,
+      "brotli": 1148
+    },
+    {
+      "file": "assets/PublicMapsPage-DNORY3ZG.js",
+      "type": "js",
+      "initial": false,
+      "raw": 4319,
+      "gzip": 1708,
+      "brotli": 1460
+    },
+    {
+      "file": "assets/RestaurantCard-BPtTO_cS.js",
+      "type": "js",
+      "initial": false,
+      "raw": 4111,
+      "gzip": 1433,
+      "brotli": 1253
+    },
+    {
+      "file": "assets/KakaoMap-DkByNEjq.js",
+      "type": "js",
+      "initial": false,
+      "raw": 2956,
+      "gzip": 1575,
+      "brotli": 1297
+    },
+    {
+      "file": "assets/FollowButton-Bc8KmFcc.js",
+      "type": "js",
+      "initial": false,
+      "raw": 2156,
+      "gzip": 1057,
+      "brotli": 927
+    },
+    {
+      "file": "assets/board-DdpPBi2E.js",
+      "type": "js",
+      "initial": false,
+      "raw": 1453,
+      "gzip": 709,
+      "brotli": 597
+    },
+    {
+      "file": "assets/YouTubeEmbed-lxws3QOu.js",
+      "type": "js",
+      "initial": false,
+      "raw": 1313,
+      "gzip": 817,
+      "brotli": 695
+    },
+    {
+      "file": "assets/meet-BqgVbpCD.js",
+      "type": "js",
+      "initial": false,
+      "raw": 1122,
+      "gzip": 552,
+      "brotli": 458
+    },
+    {
+      "file": "assets/map-YxRibpqn.js",
+      "type": "js",
+      "initial": false,
+      "raw": 1043,
+      "gzip": 414,
+      "brotli": 367
+    },
+    {
+      "file": "assets/restaurant-ohwC2JYA.js",
+      "type": "js",
+      "initial": false,
+      "raw": 991,
+      "gzip": 427,
+      "brotli": 366
+    },
+    {
+      "file": "assets/useSavedRestaurants-BeHt29at.js",
+      "type": "js",
+      "initial": false,
+      "raw": 927,
+      "gzip": 598,
+      "brotli": 507
+    },
+    {
+      "file": "assets/settings-yRvj7oXM.js",
+      "type": "js",
+      "initial": false,
+      "raw": 898,
+      "gzip": 450,
+      "brotli": 411
+    },
+    {
+      "file": "assets/upload-BVFdxbSt.js",
+      "type": "js",
+      "initial": false,
+      "raw": 779,
+      "gzip": 600,
+      "brotli": 467
+    },
+    {
+      "file": "assets/SectionHeader-Dj-WjWPl.js",
+      "type": "js",
+      "initial": false,
+      "raw": 777,
+      "gzip": 416,
+      "brotli": 345
+    },
+    {
+      "file": "assets/review-CkTGtVLz.js",
+      "type": "js",
+      "initial": false,
+      "raw": 581,
+      "gzip": 328,
+      "brotli": 276
+    },
+    {
+      "file": "assets/phone-BtV3tlcc.js",
+      "type": "js",
+      "initial": false,
+      "raw": 567,
+      "gzip": 358,
+      "brotli": 308
+    },
+    {
+      "file": "assets/trash-2-DvubzTBi.js",
+      "type": "js",
+      "initial": false,
+      "raw": 531,
+      "gzip": 356,
+      "brotli": 329
+    },
+    {
+      "file": "assets/share-2-Bc-SLT9Y.js",
+      "type": "js",
+      "initial": false,
+      "raw": 525,
+      "gzip": 337,
+      "brotli": 292
+    },
+    {
+      "file": "assets/file-text-DYMhuISN.js",
+      "type": "js",
+      "initial": false,
+      "raw": 506,
+      "gzip": 323,
+      "brotli": 281
+    },
+    {
+      "file": "assets/users-BLkBVWar.js",
+      "type": "js",
+      "initial": false,
+      "raw": 477,
+      "gzip": 329,
+      "brotli": 300
+    },
+    {
+      "file": "assets/list-DqG6QsPO.js",
+      "type": "js",
+      "initial": false,
+      "raw": 475,
+      "gzip": 292,
+      "brotli": 247
+    },
+    {
+      "file": "assets/pencil-DIUahhNy.js",
+      "type": "js",
+      "initial": false,
+      "raw": 449,
+      "gzip": 331,
+      "brotli": 319
+    },
+    {
+      "file": "assets/calendar-BILS2LqU.js",
+      "type": "js",
+      "initial": false,
+      "raw": 430,
+      "gzip": 307,
+      "brotli": 263
+    },
+    {
+      "file": "assets/user-check-D8Vlbemw.js",
+      "type": "js",
+      "initial": false,
+      "raw": 427,
+      "gzip": 323,
+      "brotli": 279
+    },
+    {
+      "file": "assets/heart-ZIplb9vV.js",
+      "type": "js",
+      "initial": false,
+      "raw": 413,
+      "gzip": 315,
+      "brotli": 269
+    },
+    {
+      "file": "assets/globe-BdIoo9ge.js",
+      "type": "js",
+      "initial": false,
+      "raw": 410,
+      "gzip": 296,
+      "brotli": 252
+    },
+    {
+      "file": "assets/mail-Bl0P7kxC.js",
+      "type": "js",
+      "initial": false,
+      "raw": 383,
+      "gzip": 302,
+      "brotli": 254
+    },
+    {
+      "file": "assets/lock-Cm_IbfIo.js",
+      "type": "js",
+      "initial": false,
+      "raw": 374,
+      "gzip": 294,
+      "brotli": 243
+    },
+    {
+      "file": "assets/clock-DM-DMYc3.js",
+      "type": "js",
+      "initial": false,
+      "raw": 351,
+      "gzip": 274,
+      "brotli": 224
+    },
+    {
+      "file": "assets/arrow-left-DOrPUFtZ.js",
+      "type": "js",
+      "initial": false,
+      "raw": 338,
+      "gzip": 269,
+      "brotli": 220
+    },
+    {
+      "file": "assets/arrow-right-IEvryl6f.js",
+      "type": "js",
+      "initial": false,
+      "raw": 338,
+      "gzip": 265,
+      "brotli": 225
+    },
+    {
+      "file": "assets/bookmark-n7zL_Mhv.js",
+      "type": "js",
+      "initial": false,
+      "raw": 336,
+      "gzip": 270,
+      "brotli": 223
+    },
+    {
+      "file": "assets/plus-BvduD1x5.js",
+      "type": "js",
+      "initial": false,
+      "raw": 326,
+      "gzip": 255,
+      "brotli": 215
+    },
+    {
+      "file": "assets/message-circle-CEhtj1sX.js",
+      "type": "js",
+      "initial": false,
+      "raw": 321,
+      "gzip": 264,
+      "brotli": 212
+    },
+    {
+      "file": "assets/check-Dvg4wTFO.js",
+      "type": "js",
+      "initial": false,
+      "raw": 292,
+      "gzip": 245,
+      "brotli": 202
+    }
+  ]
+}
