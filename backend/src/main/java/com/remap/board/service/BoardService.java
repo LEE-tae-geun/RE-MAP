@@ -22,11 +22,16 @@ import com.remap.user.repository.UserRepository;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Pattern;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -46,20 +51,31 @@ public class BoardService {
     /** 유튜브 영상 id 는 영문/숫자/-/_ 11자리다. */
     private static final Pattern YOUTUBE_ID = Pattern.compile("^[A-Za-z0-9_-]{11}$");
 
+    /** FULLTEXT 검색어를 만들 때 자르는 기준. 글자(\p{L}), 결합 문자(\p{M}), 숫자(\p{N}) 가 아닌 것. */
+    private static final Pattern NON_WORD = Pattern.compile("[^\\p{L}\\p{M}\\p{N}]+");
+
     private final BoardRepository boardRepository;
     private final CommentRepository commentRepository;
     private final UserRepository userRepository;
     private final FileStorageService storageService;
 
+    /**
+     * 게시글 검색에 FULLTEXT 인덱스를 쓸지. MySQL 에서는 켠다(기본값).
+     * dev 프로파일의 H2 는 MATCH ... AGAINST 를 몰라서 끈다. 끄면 예전처럼 LIKE 로만 찾는다.
+     */
+    private final boolean fullTextSearchEnabled;
+
     public BoardService(
             BoardRepository boardRepository,
             CommentRepository commentRepository,
             UserRepository userRepository,
-            FileStorageService storageService) {
+            FileStorageService storageService,
+            @Value("${board.search.fulltext:true}") boolean fullTextSearchEnabled) {
         this.boardRepository = boardRepository;
         this.commentRepository = commentRepository;
         this.userRepository = userRepository;
         this.storageService = storageService;
+        this.fullTextSearchEnabled = fullTextSearchEnabled;
     }
 
     /* ======================== 목록 / 검색 ======================== */
@@ -87,13 +103,45 @@ public class BoardService {
         }
 
         Page<Board> boards =
-                boardRepository.search(
-                        toLikePattern(keyword),
-                        categoryOrNull(category),
-                        userId,
-                        PageRequest.of(page, size));
+                searchBoards(keyword, categoryOrNull(category), userId, PageRequest.of(page, size));
 
         return toSummaryPage(boards);
+    }
+
+    /**
+     * 게시글 검색. 검색어에 두 글자 이상 단어가 있으면 FULLTEXT 인덱스로, 아니면 LIKE 로 찾는다. 결과는 어느 쪽이든 같다.
+     *
+     * <p>FULLTEXT 쪽 쿼리 수: 글 id+전체 개수 1번, 게시글/작성자 1번. 결과가 없으면 1번으로 끝난다.
+     */
+    private Page<Board> searchBoards(
+            String keyword, BoardCategory category, Long userId, Pageable pageable) {
+
+        String like = toLikePattern(keyword);
+        String fullText = fullTextSearchEnabled ? toFullTextQuery(keyword) : null;
+
+        if (fullText == null) {
+            return boardRepository.search(like, category, userId, pageable);
+        }
+
+        String categoryCode = category == null ? null : category.name();
+
+        List<Object[]> rows =
+                boardRepository.searchPageByFullText(
+                        fullText, like, categoryCode, userId, pageable.getPageSize(), pageable.getOffset());
+
+        if (rows.isEmpty()) {
+            // 이 페이지에 글이 없다. 첫 페이지면 0건이고, 마지막 페이지를 넘어간 요청이면 개수만 따로 센다.
+            long total =
+                    pageable.getOffset() == 0
+                            ? 0
+                            : boardRepository.countByFullText(fullText, like, categoryCode, userId);
+            return new PageImpl<>(List.of(), pageable, total);
+        }
+
+        long total = ((Number) rows.get(0)[1]).longValue();
+        List<Long> ids = rows.stream().map(row -> ((Number) row[0]).longValue()).toList();
+
+        return new PageImpl<>(boardRepository.findAllWithUserByIdIn(ids), pageable, total);
     }
 
     /** 내가 팔로우하는 사람들의 글. 검색어와 카테고리는 전체 목록과 같은 방식으로 거른다. */
@@ -319,5 +367,48 @@ public class BoardService {
                 keyword.trim().replace("!", "!!").replace("%", "!%").replace("_", "!_");
 
         return "%" + escaped + "%";
+    }
+
+    /**
+     * FULLTEXT 불리언 검색어를 만든다. 예) "삼계탕 1" → +삼계 +계탕
+     *
+     * <p>검색어를 글자/숫자가 아닌 문자(공백, 기호)로 쪼갠 뒤, 각 조각의 두 글자 묶음(ngram)을 모두 필수(+)로 건다.
+     *
+     * <ul>
+     *   <li>ngram 인덱스는 두 글자 단위(ngram_token_size=2)라 한 글자 조각은 인덱스로 찾을 수 없다. 그래서 뺀다.
+     *   <li>기호를 빼는 이유: " + - * ( ) 같은 불리언 연산자를 사용자가 넣어도 쿼리 문법이 깨지지 않게 하고,
+     *       "C++" 처럼 기호만 다른 글자를 인덱스 조건으로 걸었다가 놓치는 일을 막는다.
+     *   <li>"삼계탕" 을 그대로 넘기지 않고 삼계, 계탕 으로 나누는 이유: ngram 파서는 여러 글자 단어를 "두 글자 묶음이 이 순서로
+     *       붙어 있는지" 확인하는 구문 검색으로 바꾸는데, 이 확인이 비싸다. (글 1만 개 중 2,500개 일치: 42ms → 15ms)
+     *       붙어 있는지는 뒤의 LIKE 가 어차피 다시 확인한다.
+     *   <li>조건을 느슨하게 해도 괜찮은 이유: 이 조건은 후보를 좁힐 뿐이고, 원래 LIKE 를 후보에 다시 건다.
+     *       "검색어가 들어 있는 글" 은 반드시 이 조건도 만족하므로 결과는 그대로다.
+     * </ul>
+     *
+     * @return 쓸 조각이 하나도 없으면 null. (예: "맛", "C++") 이때는 LIKE 로 찾는다.
+     */
+    static String toFullTextQuery(String keyword) {
+        if (keyword == null || keyword.isBlank()) {
+            return null;
+        }
+
+        Set<String> bigrams = new LinkedHashSet<>();
+
+        for (String part : NON_WORD.split(keyword.trim())) {
+            int[] chars = part.codePoints().toArray();
+            for (int i = 0; i + 1 < chars.length; i++) {
+                bigrams.add(new String(chars, i, 2));
+            }
+        }
+
+        if (bigrams.isEmpty()) {
+            return null;
+        }
+
+        StringBuilder query = new StringBuilder();
+        for (String bigram : bigrams) {
+            query.append(query.isEmpty() ? "+" : " +").append(bigram);
+        }
+        return query.toString();
     }
 }

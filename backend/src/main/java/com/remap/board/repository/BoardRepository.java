@@ -2,6 +2,7 @@ package com.remap.board.repository;
 
 import com.remap.board.entity.Board;
 import com.remap.board.entity.BoardCategory;
+import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -49,6 +50,68 @@ public interface BoardRepository extends JpaRepository<Board, Long> {
             @Param("category") BoardCategory category,
             @Param("userId") Long userId,
             Pageable pageable);
+
+    /*
+     * ---------- FULLTEXT 검색 (검색어에 두 글자 이상 단어가 있을 때) ----------
+     *
+     * search() 의 LIKE '%검색어%' 는 인덱스를 못 타서, 전체 개수를 세려면 글 전체의 본문을 읽어야 한다.
+     * (글 1만 개에서 약 60~70ms, 일치하는 글이 없으면 목록 쿼리도 끝까지 훑어 약 140ms)
+     *
+     * 그래서 board.ft_board_title_content (ngram FULLTEXT 인덱스) 로 후보를 먼저 좁히고, 후보에만 원래 LIKE 를 다시 건다.
+     *   - 인덱스 조건은 "검색어의 두 글자 이상 조각이 모두 들어 있는 글" 이라 원래 LIKE 결과를 빠짐없이 포함한다.
+     *   - 거기에 원래 LIKE 를 한 번 더 거니 결과는 search() 와 정확히 같다.
+     * 작성자 이름 검색은 user 테이블이라 FULLTEXT 와 OR 로 묶으면 인덱스를 못 쓴다. (MySQL 이 글마다 서브쿼리를 돌린다)
+     * 그래서 두 조건을 UNION 으로 따로 구해 글 id 만 모은다. 게시글/작성자는 id 로 다시 한 번에 가져온다.
+     *
+     * FULLTEXT 검색 비용은 쿼리 실행 전 "FULLTEXT initialization" 단계에서 대부분 든다. (검색어 조각이 흔할수록 비쌈)
+     * id 목록과 전체 개수를 따로 물으면 이 비용을 두 번 내므로, COUNT(*) OVER () 로 한 번에 받는다.
+     *
+     * category 는 영문 코드 문자열(REVIEW 등)이다. native 쿼리라 enum 을 그대로 넘기지 않는다.
+     * MySQL 의 BIGINT UNSIGNED 는 드라이버가 BigInteger 로 돌려줄 수 있어 Number 로 받는다.
+     */
+    String FULLTEXT_HIT_IDS =
+            """
+            SELECT b.id FROM board b
+            WHERE MATCH(b.title, b.content) AGAINST(:fullText IN BOOLEAN MODE)
+              AND (b.title LIKE :keyword ESCAPE '!' OR b.content LIKE :keyword ESCAPE '!')
+              AND (:category IS NULL OR b.category = :category)
+              AND (:userId IS NULL OR b.user_id = :userId)
+            UNION
+            SELECT b.id FROM board b JOIN `user` u ON u.id = b.user_id
+            WHERE u.user_name LIKE :keyword ESCAPE '!'
+              AND (:category IS NULL OR b.category = :category)
+              AND (:userId IS NULL OR b.user_id = :userId)
+            """;
+
+    /**
+     * FULLTEXT 검색으로 찾은 글 id 한 페이지(최신 글부터)와 전체 개수.
+     *
+     * @return 행마다 [글 id, 전체 개수]. 이 페이지에 글이 없으면 빈 목록이라 전체 개수도 알 수 없다.
+     */
+    @Query(
+            value =
+                    "SELECT hit.id, COUNT(*) OVER () FROM (" + FULLTEXT_HIT_IDS + ") hit"
+                            + " ORDER BY hit.id DESC LIMIT :limit OFFSET :offset",
+            nativeQuery = true)
+    List<Object[]> searchPageByFullText(
+            @Param("fullText") String fullText,
+            @Param("keyword") String keyword,
+            @Param("category") String category,
+            @Param("userId") Long userId,
+            @Param("limit") int limit,
+            @Param("offset") long offset);
+
+    /** FULLTEXT 검색으로 찾은 글 수. 마지막 페이지를 넘어간 요청처럼 페이지가 비었을 때만 쓴다. */
+    @Query(value = "SELECT COUNT(*) FROM (" + FULLTEXT_HIT_IDS + ") hit", nativeQuery = true)
+    long countByFullText(
+            @Param("fullText") String fullText,
+            @Param("keyword") String keyword,
+            @Param("category") String category,
+            @Param("userId") Long userId);
+
+    /** id 로 게시글과 작성자를 한 번에. 최신 글부터. */
+    @Query("SELECT b FROM Board b JOIN FETCH b.user WHERE b.id IN :ids ORDER BY b.id DESC")
+    List<Board> findAllWithUserByIdIn(@Param("ids") List<Long> ids);
 
     /**
      * 내가 팔로우하는 사람들이 쓴 글. 최신 글부터.

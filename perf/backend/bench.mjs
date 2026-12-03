@@ -39,7 +39,13 @@ const SCENARIOS = [
   { name: '맛집 상세(인기)', path: '/api/restaurants/1' },
   { name: '맛집 리뷰 목록', path: '/api/restaurants/1/reviews?page=0&size=20' },
   { name: '게시글 목록', path: '/api/boards?page=0&size=10' },
-  { name: '게시글 검색', path: `/api/boards?keyword=${enc('삼계탕')}&page=0&size=10` },
+  { name: '게시글 검색', path: `/api/boards?keyword=${enc('삼계탕')}&page=0&size=10` }, // 글 25% 가 일치
+  // ④ 에서 추가. 검색 비용은 "몇 개가 일치하느냐"에 따라 크게 달라서 일치 비율별로 나눠 잰다.
+  { name: '게시글 검색(드문 단어)', path: `/api/boards?keyword=${enc('후기 123')}&page=0&size=10` }, // 11건
+  { name: '게시글 검색(결과 없음)', path: `/api/boards?keyword=${enc('없는검색어')}&page=0&size=10` }, // 0건
+  { name: '게시글 검색(작성자)', path: `/api/boards?keyword=${enc('사용자12')}&page=0&size=10` }, // 110건, 작성자 이름 일치
+  { name: '게시글 검색(전체 일치)', path: `/api/boards?keyword=${enc('맛집 후기')}&page=0&size=10` }, // 1만 건 모두
+  { name: '게시글 검색(한 글자)', path: `/api/boards?keyword=${enc('맛')}&page=0&size=10` }, // 1만 건, 한 글자
   { name: '게시글 상세(인기)', path: '/api/boards/1' },
   { name: '댓글 목록(인기글)', path: '/api/boards/1/comments' },
   { name: '팔로우 글 모아보기', path: '/api/boards/following?page=0&size=10', auth: true },

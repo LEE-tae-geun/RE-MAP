@@ -97,7 +97,13 @@ CREATE TABLE `restaurant` (
 -- 3. board (블로그 게시글)
 --    ERD의 PK(Key, user_id) 복합키를 그대로 유지 (id가 AUTO_INCREMENT라
 --    기능상 문제는 없으나, 통상적인 설계는 id 단일 PK).
+--    ft_board_title_content: 검색용 FULLTEXT 인덱스 (ngram 파서, 두 글자 단위).
+--      LIKE '%검색어%' 는 인덱스를 못 타서 글 전체를 읽는다. 검색 후보를 이 인덱스로 좁힌다. (BoardRepository 참고)
+--      MySQL 기본 불용어(is, the, to ...)를 켠 채 만들면 그 단어를 검색했을 때 0건이 나온다.
+--      불용어 설정은 인덱스를 만드는 순간의 세션 값을 따르므로 바로 위에서 끈다.
+--      board 를 재구성하는 ALTER TABLE 을 할 때도 같은 세션에서 먼저 끌 것.
 -- ---------------------------------------------------------------------
+SET SESSION innodb_ft_enable_stopword = 0;
 CREATE TABLE `board` (
     id              BIGINT UNSIGNED AUTO_INCREMENT COMMENT '게시글 고유번호',
     user_id         BIGINT UNSIGNED NOT NULL COMMENT '작성자',
@@ -111,8 +117,10 @@ CREATE TABLE `board` (
         FOREIGN KEY (user_id) REFERENCES `user`(id) ON DELETE CASCADE ON UPDATE CASCADE,
     INDEX idx_board_id (id),
     INDEX idx_board_created_at (created_at),
-    INDEX idx_board_category (category)
+    INDEX idx_board_category (category),
+    FULLTEXT INDEX ft_board_title_content (title, content) WITH PARSER ngram
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='블로그 게시글';
+SET SESSION innodb_ft_enable_stopword = 1;
 
 -- ---------------------------------------------------------------------
 -- 4. comment (게시글 댓글)

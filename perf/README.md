@@ -18,11 +18,13 @@
 |---|---|
 | `verify/smoke.mjs` | 조회 API 33개 응답 스냅샷을 `baseline` 과 비교, 생성/수정/삭제 흐름, 401/403/404/400 (총 85개 검사) |
 | `verify/pages.mjs` | 18개 페이지를 헤드리스 Chrome 으로 열어 렌더링·콘솔 에러·실패 요청 확인 |
+| `verify/search-equivalence.mjs` | 게시글 검색 192개 요청(검색어 48개 × 카테고리/페이지/작성자 조합) 응답을 저장하고 `SEARCH_BASE` 와 한 글자까지 비교 (④ FULLTEXT 전환용) |
 
 ```bash
 cd perf && npm install && cd ..        # 최초 1회 (puppeteer-core, 설치된 Chrome 사용)
 node perf/verify/smoke.mjs <라벨>       # 데이터를 쓰므로 끝나면 bash perf/db/setup.sh
 node perf/verify/pages.mjs <라벨>       # vite preview --port 5173 필요
+SEARCH_BASE=<이전 라벨> node perf/verify/search-equivalence.mjs <라벨>   # 읽기만 함
 ```
 
 ## 측정용 데이터 (`remap_perf` DB)
