@@ -1,4 +1,4 @@
-import { Outlet, useLocation } from 'react-router';
+import { Outlet, useLocation, useNavigation } from 'react-router';
 import { Header } from './Header';
 import { AuthProvider } from '../contexts/AuthContext';
 import { ThemeProvider } from '../contexts/ThemeContext';
@@ -7,11 +7,23 @@ import { NotificationsProvider } from '../contexts/NotificationsContext';
 export function Layout() {
   const location = useLocation();
   const isMapPage = location.pathname === '/map';
-  
+  // 페이지 코드는 지연 로딩(routes.tsx)이라, 처음 가는 페이지는 파일을 받는 동안 잠깐 멈춘 것처럼 보인다.
+  // 그동안 화면 맨 위에 얇은 진행 바를 띄워 클릭이 먹혔다는 걸 알려 준다.
+  const isNavigating = useNavigation().state === 'loading';
+
   return (
     <ThemeProvider>
       <AuthProvider>
         <NotificationsProvider>
+        {isNavigating && (
+          <div
+            role="progressbar"
+            aria-label="페이지 불러오는 중"
+            className="fixed top-0 left-0 right-0 z-[100] h-0.5 overflow-hidden bg-orange-100 dark:bg-orange-950"
+          >
+            <div className="h-full w-1/3 bg-gradient-to-r from-orange-500 to-amber-500 animate-[remap-progress_1s_ease-in-out_infinite]" />
+          </div>
+        )}
         <div className="min-h-screen bg-gray-50 dark:bg-gray-900 transition-colors duration-200 flex flex-col">
           {!isMapPage && <Header />}
           <main className="flex-1 flex flex-col">

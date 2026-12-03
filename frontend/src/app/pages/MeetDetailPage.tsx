@@ -1,9 +1,8 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import { useParams, useNavigate, Link } from 'react-router';
 import { ArrowLeft, Calendar, Clock, MapPin, Users, Crown, Pencil, Trash2, Lock, Unlock } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { MeetFormModal } from '../components/MeetFormModal';
-import { MeetChat } from '../components/MeetChat';
 import { FollowButton } from '../components/FollowButton';
 import { ApiError } from '../api/client';
 import {
@@ -19,6 +18,11 @@ import {
   MeetDetail,
   MeetInput,
 } from '../api/meet';
+
+// 채팅은 Firebase(약 650KB, 예전 번들의 58%)를 쓰고, 모임 참여자에게만 보인다.
+// 지연 로딩해서 참여하지 않은 사람은 Firebase 를 아예 받지 않게 하고,
+// 참여자도 모임 정보가 먼저 뜬 뒤 채팅이 따라 뜨게 한다.
+const MeetChat = lazy(() => import('../components/MeetChat').then((m) => ({ default: m.MeetChat })));
 
 /**
  * 모임 상세.
@@ -300,7 +304,15 @@ export function MeetDetailPage() {
       {/* 실시간 채팅 (Firebase). 참여자에게만 보인다. 실제 접근 제어는 Firestore 보안 규칙이 한다. */}
       {meet.joined && (
         <div className="mb-6">
-          <MeetChat meetId={meet.id} />
+          <Suspense
+            fallback={
+              <div className="rounded-2xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-800 p-6 text-sm text-gray-500 dark:text-gray-400">
+                채팅을 불러오는 중...
+              </div>
+            }
+          >
+            <MeetChat meetId={meet.id} />
+          </Suspense>
         </div>
       )}
 
